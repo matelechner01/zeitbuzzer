@@ -14,6 +14,10 @@ Musik-Timeline-Partyspiel fürs Wohnzimmer. Jeder hat seine Karten am eigenen Ha
 
 Bonuspunkte: 1 Punkt tauscht den Song, 3 Punkte kaufen eine Karte.
 
+## Dashboard für alle
+
+Am Laptop oder TV „Dashboard öffnen“ wählen. Es zeigt alle Timelines, Punkte und den schnellsten Buzzer und steuert das Spiel. Der Host spielt zusätzlich am eigenen Handy mit.
+
 ## Spotify einrichten (einmalig, Premium nötig)
 
 1. Im [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) eine App anlegen, „Web API“ ankreuzen.

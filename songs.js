@@ -2,10 +2,59 @@
 // Jahr = Erstveröffentlichung. Einfach Zeilen ergänzen oder löschen.
 const SONGS = {
   international: `
-1954|Rock Around the Clock|Bill Haley
-1956|Hound Dog|Elvis Presley
-1957|Jailhouse Rock|Elvis Presley
-1958|Johnny B. Goode|Chuck Berry
+1977|Dreams|Fleetwood Mac
+1977|Mr. Blue Sky|Electric Light Orchestra
+1978|September|Earth, Wind & Fire
+1982|Billie Jean|Michael Jackson
+1982|Beat It|Michael Jackson
+2002|Without Me|Eminem
+2002|The Scientist|Coldplay
+2010|Danza Kuduro|Don Omar
+2011|Can't Hold Us|Macklemore
+2011|Titanium|David Guetta
+2012|Sweater Weather|The Neighbourhood
+2012|Another Love|Tom Odell
+2012|Locked Out of Heaven|Bruno Mars
+2012|When I Was Your Man|Bruno Mars
+2012|Let Her Go|Passenger
+2012|Payphone|Maroon 5
+2012|Demons|Imagine Dragons
+2013|I Wanna Be Yours|Arctic Monkeys
+2013|Do I Wanna Know?|Arctic Monkeys
+2013|Riptide|Vance Joy
+2013|Take Me to Church|Hozier
+2013|All of Me|John Legend
+2014|Photograph|Ed Sheeran
+2015|The Night We Met|Lord Huron
+2015|Love Yourself|Justin Bieber
+2015|The Hills|The Weeknd
+2015|Faded|Alan Walker
+2016|Closer|The Chainsmokers
+2016|Say You Won't Let Go|James Arthur
+2016|Die For You|The Weeknd
+2016|Let Me Love You|DJ Snake
+2016|goosebumps|Travis Scott
+2016|Treat You Better|Shawn Mendes
+2017|Something Just Like This|The Chainsmokers
+2017|rockstar|Post Malone
+2017|Thunder|Imagine Dragons
+2017|Unforgettable|French Montana
+2017|HUMBLE.|Kendrick Lamar
+2017|There's Nothing Holdin' Me Back|Shawn Mendes
+2018|Sunflower|Post Malone
+2018|lovely|Billie Eilish
+2018|God's Plan|Drake
+2018|One Kiss|Calvin Harris
+2019|Cruel Summer|Taylor Swift
+2019|Circles|Post Malone
+2019|7 rings|Ariana Grande
+2020|Save Your Tears|The Weeknd
+2021|Cold Heart|Elton John
+2022|Kill Bill|SZA
+2022|End of Beginning|Djo
+2023|Seven|Jung Kook
+2024|Die With A Smile|Lady Gaga
+2025|Golden|HUNTR/X
 1961|Stand by Me|Ben E. King
 1961|Let's Twist Again|Chubby Checker
 1961|Hit the Road Jack|Ray Charles
@@ -344,11 +393,62 @@ const SONGS = {
 2022|Layla|DJ Robin
 2023|Komet|Udo Lindenberg`,
 
+  ungarisch: `
+2012|Belehalok|Majka
+2015|Eső|Margaret Island
+2015|Darabokra törted a szívem|Halott Pénz
+2015|Emlékszem, Sopronban|Wellhello
+2015|Varázsszavak|Kowalsky meg a Vega
+2016|Valami van a levegőben|Halott Pénz
+2017|Mindenki táncol|Majka
+2018|Nem tudja senki|Follow The Flow
+2018|Anyám mondta|Follow The Flow
+2021|Mind1|Azahriah
+2022|tevagyazalány|Azahriah
+2022|Úristen|Valmar
+2022|Pullup|Azahriah
+2022|Felednéd|Azahriah
+2022|Várnék|Dzsúdló
+2022|four moods|Azahriah
+2022|rút|Azahriah
+2022|Papa|DESH
+2023|3 Nap|Manuel
+2023|Balenciaga|Manuel
+2023|Introvertált dal|Azahriah
+2023|Gát|Azahriah
+2023|szosziazi|Azahriah
+2023|Haramia|DESH
+2024|TÜKÖRTEREM|Beton.Hofi
+2024|Voodoo Baba|Manuel
+2024|Strawberry|DESH
+2024|BAKPAKK|DESH
+2024|PANNONIA|DESH
+2024|SUV|DESH
+2024|MOKKA|DESH
+2024|díva|Dzsúdló
+2024|Jégszívű lány|BSW
+2025|Csurran, cseppen|Majka
+2025|Talpra cigányok|DESH
+2025|Vinnipu|DESH
+2025|SÖTÉT|Dzsúdló
+2025|Szar az élet|Mehringer
+2025|BE VAGYOK ZÁRVA|Beton.Hofi
+2025|TOP TIER|Bruno X Spacc
+2026|Jól leszek újra|Nagy Bogi
+2026|TIP TIP|DESH
+2026|Dada|Manuel
+2026|Michelin csillag|Pogány Induló
+2026|Féltéglák|Mehringer
+2026|Boszorkány|Mehringer
+2026|Kiskece|DESH
+2026|kamera|Dzsúdló
+2026|Van Valami|T. Danny
+2026|SUV 2|DESH
+2026|HELLO HELLO|Beton.Hofi
+2026|SZALAD EL|Beton.Hofi
+2026|Celica|Manuel`,
+
   weihnachten: `
-1942|White Christmas|Bing Crosby
-1953|Santa Baby|Eartha Kitt
-1957|Jingle Bell Rock|Bobby Helms
-1958|Rockin' Around the Christmas Tree|Brenda Lee
 1963|Christmas (Baby Please Come Home)|Darlene Love
 1963|It's the Most Wonderful Time of the Year|Andy Williams
 1964|A Holly Jolly Christmas|Burl Ives

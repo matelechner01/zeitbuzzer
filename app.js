@@ -4,7 +4,7 @@
 const BROKERS = { A: 'wss://broker.emqx.io:8084/mqtt', B: 'wss://broker.hivemq.com:8884/mqtt', C: 'wss://test.mosquitto.org:8081/mqtt' };
 if (['localhost', '127.0.0.1'].includes(location.hostname)) BROKERS.L = 'ws://localhost:8888';
 const PREFIX = 'zeitbuzzer-mt7k/', ABC = 'BCDFGHJKLMNPQRSTVWXZ', BUZZ_WAIT = 700, FREE_CARD = 3;
-const PACKS = { international: 'International', deutsch: 'Deutsch & Austropop', weihnachten: 'Weihnachten' };
+const PACKS = { international: 'International', deutsch: 'Deutsch & Austropop', ungarisch: 'Ungarisch', weihnachten: 'Weihnachten' };
 
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -40,8 +40,8 @@ const active = () => S.players[S.turn] || S.players[0];
 function push() { S.seq++; saveHost(); toAll({ t: 'state', s: S }); render(); }
 function saveHost() { const { next, timer, ...keep } = H; store.set('host', { S, H: keep, at: Date.now() }); }
 
-async function createRoom() {
-  if (!saveName()) return;
+async function createRoom(board) {
+  if (!board && !saveName()) return;
   Preview.unlock();
   ui.view = 'wait'; ui.err = ''; render();
   const order = BROKERS.L ? ['L'] : ['A', 'B', 'C'];
@@ -50,9 +50,9 @@ async function createRoom() {
     try { net = await connect(BROKERS[k], [PREFIX + code + '/h'], (t, m) => onHostMsg(m)); break; } catch { net = null; }
   }
   if (!net) { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
-  H = { deck: [], song: null, tr: null, seen: {}, packs: ['international', 'deutsch'], next: null };
+  H = { deck: [], song: null, tr: null, seen: {}, packs: ['international', 'deutsch', 'ungarisch'], next: null };
   S = { seq: Date.now(), code, host: ME, phase: 'lobby', target: 10, src: Spotify.connected ? 'spotify' : 'preview', players: [], kicked: [], turn: 0, round: 0, bz: 0, buzz: null, slot: null, card: null, ok: null, judged: true, playing: false, loading: false, winner: null };
-  addPlayer(ME, ui.name);
+  if (!board) addPlayer(ME, ui.name);
   startHost();
 }
 async function resumeHost() {
@@ -134,7 +134,8 @@ async function music(on) {
   } catch (e) { toast(e.message); }
 }
 function startGame() {
-  if (S.players.length < 1 || !H.packs.length) return toast('Wähle mindestens ein Song-Paket');
+  if (!S.players.length) return toast('Noch niemand da. Mit dem Handy den QR-Code scannen.');
+  if (!H.packs.length) return toast('Wähle mindestens ein Song-Paket');
   Preview.unlock();
   H.deck = []; H.next = null; H.song = null;
   for (const p of S.players) { p.cards = []; p.pts = 0; }
@@ -281,7 +282,7 @@ function render() {
   const tl = $app.querySelector('.tl'), top = tl?.scrollTop, key = tl?.dataset.k;
   const f = document.activeElement?.dataset?.in, sel = f && document.activeElement.selectionStart;
   const open = [...$app.querySelectorAll('details[open]')].map(d => d.id);
-  $app.innerHTML = ui.view === 'home' ? vHome() : ui.view === 'wait' || !S ? vWait() : S.phase === 'lobby' ? vLobby() : S.phase === 'end' ? vEnd() : vGame();
+  $app.innerHTML = ui.view === 'home' ? vHome() : ui.view === 'wait' || !S ? vWait() : S.phase === 'lobby' ? vLobby() : S.phase === 'end' ? vEnd() : P(ME) ? vGame() : vBoard();
   const an = S ? S.round + S.phase + (S.buzz ? !!S.buzz.order : '') : ''; $app.classList.toggle('still', an === ui.anim); ui.anim = an;
   open.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   const t2 = $app.querySelector('.tl'); if (t2 && t2.dataset.k === key) t2.scrollTop = top;
@@ -294,7 +295,7 @@ function vHome() {
   ${ui.err ? `<p class="bad" role="alert">${esc(ui.err)}</p>` : ''}
   <label class="f">Dein Name<input type="text" data-in="name" maxlength="14" autocomplete="given-name" value="${esc(ui.name)}"></label>
   <div class="stack"><label class="f">Raumcode<input type="text" class="code" data-in="code" maxlength="5" autocomplete="off" autocapitalize="characters" value="${esc(ui.code || room || '')}"></label>${btn('join', 'Mitspielen')}</div>
-  <hr><div class="stack">${fresh ? btn('resume', `Mein Raum ${esc(host.S.code)} weiterspielen`, 'ghost') : ''}${btn('create', 'Neuen Raum öffnen', 'ghost')}<p class="muted small">Wer den Raum öffnet, ist Host: Auf dem Gerät läuft die Musik, und die Seite muss offen bleiben.</p></div></main>`;
+  <hr><div class="stack">${fresh ? btn('resume', `Mein Raum ${esc(host.S.code)} weiterspielen`, 'ghost') : ''}${btn('board', 'Dashboard öffnen (Laptop, TV)', 'ghost')}${btn('create', 'Raum am Handy öffnen und mitspielen', 'ghost')}<p class="muted small">Das Dashboard zeigt allen den Spielstand und steuert das Spiel, du spielst zusätzlich mit dem Handy mit. Die Seite des Hosts muss offen bleiben.</p></div></main>`;
 }
 const vWait = () => `<main class="page"><h2>Verbinde …</h2><p class="muted">${code ? 'Raum ' + esc(code) : ''}</p>${btn('leave', 'Abbrechen', 'ghost')}</main>`;
 
@@ -340,9 +341,10 @@ function vGame() {
   ${ui.lost ? '<div class="warn" role="alert">Verbindung unterbrochen, verbinde neu …</div>' : ''}${head}
   <section class="tl" data-k="${esc(view.id + S.round + S.phase)}" ${rev ? 'style="padding-top:14px"' : ''}>${list}</section><footer class="dock">${dock(me, act, mine, rev, placing)}</footer></main>`;
 }
-function dock(me, act, mine, rev, placing) {
+function dock(me, act, mine, rev, placing, board) {
   let h = ''; const b = S.buzz, first = b?.order?.[0];
-  if (b?.pending) h += `<div class="first"><strong>${ui.buzzed === S.bz ? 'Gebuzzert!' : 'Buzzer!'}</strong>Wer war am schnellsten?</div>`;
+  if (board) h = '';
+  else if (b?.pending) h += `<div class="first"><strong>${ui.buzzed === S.bz ? 'Gebuzzert!' : 'Buzzer!'}</strong>Wer war am schnellsten?</div>`;
   else if (first) {
     const who = first.id === ME ? 'Du warst' : esc(first.name) + ' war';
     h += `<div class="first ${first.id === ME ? 'me' : ''}"><strong>${who} am schnellsten${first.id === ME ? '!' : ''}</strong>${rev ? (S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?') : first.id === ME ? 'Sag laut Titel und Interpret.' : 'Sagt jetzt Titel und Interpret.'}
@@ -364,6 +366,19 @@ function dock(me, act, mine, rev, placing) {
   if (S.slot == null && !act.on) l.push(`<button class="link small" data-a="next">${esc(act.name)} überspringen</button>`);
   return h + (l.length ? `<div class="row" style="justify-content:space-between">${l.join('')}</div>` : '');
 }
+function vBoard() {
+  const act = active(), rev = S.phase === 'reveal', b = S.buzz, first = b?.order?.[0], cols = Math.max(S.target, ...S.players.map(p => p.cards.length));
+  const q = qrcode(0, 'M'); q.addData(link()); q.make();
+  let mid = '';
+  if (rev) mid = `<div class="reveal"><div class="y" style="background:${color(+S.card.y)}">${esc(S.card.y)}</div><div class="n"><b>${esc(S.card.t)}</b>${esc(S.card.a)}</div></div>`;
+  const banner = b?.pending ? '<div class="first"><strong>Buzzer!</strong>Wer war am schnellsten?</div>' : first ? `<div class="first"><strong>${esc(first.name)} war am schnellsten</strong>${rev ? (S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?') : 'Sagt jetzt Titel und Interpret.'}${b.order.length > 1 ? `<div class="rank">${b.order.slice(1, 5).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : ''}</div>` : '';
+  const head = rev ? (S.ok ? `Richtig! Die Karte geht an ${esc(act.name)}.` : S.slot == null ? `${esc(act.name)} hat nicht eingeordnet.` : `Falsch, ${esc(act.name)} bekommt keine Karte.`) : S.slot != null ? `${esc(act.name)} hat eingeordnet` : `${esc(act.name)} ist dran`;
+  const sub = rev ? '' : S.loading ? 'Song wird geladen …' : S.src === 'cards' ? 'Karte scannen und Musik starten' : S.playing ? 'Musik läuft. Buzzern am Handy!' : 'Musik pausiert';
+  const rows = S.players.map(p => `<li class="${p.id === act.id ? 'turn' : ''} ${p.on ? '' : 'off'}"><div class="who"><b>${esc(p.name)}</b><span>${p.cards.length} / ${S.target} · ${n1(p.pts, 'Punkt', 'Punkte')}</span></div><div class="cells" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${p.cards.map((c, i) => `${!rev && p.id === act.id && S.slot === i ? '<i class="mark"></i>' : ''}<div class="cell ${rev && S.ok && p.id === act.id && i === S.slot ? 'new' : ''}"><b style="background:${color(+c.y)}">${esc(c.y)}</b><span>${esc(c.t)}</span></div>`).join('')}${!rev && p.id === act.id && S.slot === p.cards.length ? '<i class="mark"></i>' : ''}</div></li>`).join('');
+  return `<main class="board"><header><div class="bs"><h1 class="${rev ? (S.ok ? 'good' : 'bad') : ''}">${head}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="join mini">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}<b>${esc(S.code)}</b></div></header>
+  <section class="mid">${mid}${banner}<div class="ctl">${dock({ pts: 0 }, act, false, rev, false, true)}</div></section>
+  <ul class="rows tl" data-k="board">${rows}</ul></main>`;
+}
 function vEnd() {
   const w = P(S.winner), r = [...S.players].sort((a, b) => b.cards.length - a.cards.length || b.pts - a.pts);
   return `<main class="page"><h1 style="overflow-wrap:anywhere">${w?.id === ME ? 'Du gewinnst!' : esc(w?.name) + ' gewinnt!'}</h1><ul class="final">${r.map(p => `<li><span>${esc(p.name)}</span>${n1(p.cards.length, 'Karte', 'Karten')}, ${n1(p.pts, 'Punkt', 'Punkte')}</li>`).join('')}</ul>${H ? btn('lobby', 'Noch ein Spiel') : '<p class="muted">Der Host kann ein neues Spiel starten.</p>'}${btn(H ? 'close' : 'leave', H ? 'Raum schließen' : 'Raum verlassen', 'ghost')}</main>`;
@@ -371,7 +386,7 @@ function vEnd() {
 
 /* ---------- Eingaben ---------- */
 const actions = {
-  join, create: createRoom, resume: resumeHost, start: startGame, reveal, next, devs: loadDevices,
+  join, create: () => createRoom(false), board: () => createRoom(true), resume: resumeHost, start: startGame, reveal, next, devs: loadDevices,
   leave() { leave(); render(); },
   close(_, el) { if (el.dataset.sure) { store.set('host', null); leave(); render(); } else { el.dataset.sure = 1; el.textContent = 'Wirklich schließen? Alle fliegen raus'; } },
   kick(v) { S.players = S.players.filter(p => p.id !== v); S.kicked.push(v); push(); },
