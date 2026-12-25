@@ -299,11 +299,11 @@ setInterval(() => {
   const el = document.querySelector('[data-cd]'); if (!el || !S?.buzz?.order) { cdLast = null; return; }
   const n = left(); if (n === cdLast) return;
   if (H && cdLast != null) n === 0 ? beep(220, .7) : n <= 3 && beep(880, .1);
-  cdLast = n; el.textContent = cdText(n); el.classList.toggle('out', !n);
+  cdLast = n; el.textContent = tr(cdText(n)); el.classList.toggle('out', !n);
 }, 100);
 
 /* ---------- Oberfläche ---------- */
-let toastT; function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4500); }
+let toastT; function toast(t) { const el = document.getElementById('toast'); el.textContent = tr(t); el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4500); }
 function saveName() { ui.name = ui.name.trim().slice(0, 14); if (!ui.name) { ui.err = 'Wie heißt du?'; render(); document.querySelector('[data-in=name]')?.focus(); return false; } store.set('name', ui.name); return true; }
 let rq; const renderSoon = () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(render); };
 const DEC = { 1940: '#c9b79c', 1950: '#e0a96d', 1960: '#f0c14b', 1970: '#ee8a4a', 1980: '#ef7fa8', 1990: '#8fc4e8', 2000: '#9fd3a0', 2010: '#c3a9e6', 2020: '#7fd6c9' };
@@ -318,6 +318,7 @@ function render() {
   const open = [...$app.querySelectorAll('details[open]')].map(d => d.id);
   const dt = $app.querySelector('.dock')?.scrollTop;
   $app.innerHTML = ui.view === 'home' ? vHome() : ui.view === 'wait' || !S ? vWait() : S.phase === 'lobby' ? vLobby() : S.phase === 'end' ? vEnd() : P(ME) ? vGame() : vBoard();
+  localize($app);
   const an = S ? S.round + S.phase + (S.buzz ? !!S.buzz.order + '' + S.buzz.cur : '') : ''; $app.classList.toggle('still', an === ui.anim); ui.anim = an;
   open.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   const t2 = $app.querySelector('.tl'); if (t2 && t2.dataset.k === key) t2.scrollTop = top;
@@ -438,8 +439,9 @@ function vEnd() {
 /* ---------- Eingaben ---------- */
 const actions = {
   join, create: () => createRoom(false), board: () => createRoom(true), resume: resumeHost, start: startGame, reveal, next, devs: loadDevices,
+  lang() { LANG = LANG === 'hu' ? 'de' : 'hu'; store.set('lang', LANG); render(); },
   leave() { leave(); render(); },
-  close(_, el) { if (el.dataset.sure) { store.set('host', null); leave(); render(); } else { el.dataset.sure = 1; el.textContent = 'Wirklich schließen? Alle fliegen raus'; } },
+  close(_, el) { if (el.dataset.sure) { store.set('host', null); leave(); render(); } else { el.dataset.sure = 1; el.textContent = tr('Wirklich schließen? Alle fliegen raus'); } },
   kick(v) { S.players = S.players.filter(p => p.id !== v); S.kicked.push(v); push(); },
   async share() { try { if (navigator.share) await navigator.share({ title: 'Zeitbuzzer', url: link() }); else { await navigator.clipboard.writeText(link()); toast('Link kopiert'); } } catch {} },
   splogin() { const id = (ui.spid || Spotify.clientId).trim(); if (!/^[0-9a-f]{32}$/i.test(id)) return toast('Die Client-ID hat 32 Zeichen (0–9, a–f)'); store.set('spid', id); saveHost(); Spotify.login(); },

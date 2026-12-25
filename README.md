@@ -33,3 +33,7 @@ Nur der Host meldet sich an. Ohne Spotify laufen 30-Sekunden-Hörproben von Deez
 Statische Seite ohne Build. Der Browser des Hosts führt das Spiel, die Handys sprechen über öffentliche MQTT-Server (EMQX, HiveMQ, Mosquitto) mit ihm. Darüber laufen nur Vornamen und Spielstand, keine Spotify-Daten. Jedes Handy gleicht seine Uhr mit dem Host ab, damit beim Buzzern der Moment des Drückens zählt und nicht die Verbindung.
 
 Songs stehen in `songs.js` und lassen sich zeilenweise ergänzen.
+
+## Sprache
+
+Standard ist Ungarisch, jedes Gerät kann auf Deutsch umschalten. Übersetzungen stehen in `lang.js`.
