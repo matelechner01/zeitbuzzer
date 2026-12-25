@@ -3,8 +3,8 @@
    Zeitpunkt des Drückens mit. Der Host wartet kurz auf alle und vergleicht dann diese Zeitpunkte. */
 const BROKERS = { A: 'wss://broker.emqx.io:8084/mqtt', B: 'wss://broker.hivemq.com:8884/mqtt', C: 'wss://test.mosquitto.org:8081/mqtt' };
 if (['localhost', '127.0.0.1'].includes(location.hostname)) BROKERS.L = 'ws://localhost:8888';
-const PREFIX = 'zeitbuzzer-mt7k/', ABC = 'BCDFGHJKLMNPQRSTVWXZ', BUZZ_WAIT = 700, FREE_CARD = 3, SAY_TIME = 10;
-const PACKS = { international: 'International', deutsch: 'Deutsch & Austropop', ungarisch: 'Ungarisch', weihnachten: 'Weihnachten' };
+const PREFIX = 'zeitbuzzer-mt7k/', ABC = 'BCDFGHJKLMNPQRSTVWXZ', BUZZ_WAIT = 700, FREE_CARD = 3, SAY_TIME = 15;
+const PACKS = { international: 'International', ungarisch: 'Ungarisch', weihnachten: 'Weihnachten' };
 
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -50,7 +50,7 @@ async function createRoom(board) {
     try { net = await connect(BROKERS[k], [PREFIX + code + '/h'], (t, m) => onHostMsg(m)); break; } catch { net = null; }
   }
   if (!net) { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
-  H = { deck: [], song: null, tr: null, seen: {}, packs: ['international', 'deutsch', 'ungarisch'], next: null };
+  H = { deck: [], song: null, tr: null, seen: {}, packs: ['international'], next: null };
   S = { seq: Date.now(), code, host: ME, phase: 'lobby', target: 10, src: Spotify.connected ? 'spotify' : 'preview', players: [], kicked: [], turn: 0, round: 0, bz: 0, buzz: null, slot: null, auto: false, steals: [], got: null, card: null, ok: null, judged: true, playing: false, loading: false, winner: null };
   if (!board) addPlayer(ME, ui.name);
   startHost();
@@ -62,7 +62,10 @@ async function resumeHost() {
   code = saved.S.code;
   try { net = await connect(BROKERS[code[0]], [PREFIX + code + '/h'], (t, m) => H && onHostMsg(m)); }
   catch { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
-  S = saved.S; S.steals ??= []; H = { ...saved.H, next: null }; S.playing = false; S.loading = false; if (S.buzz?.until) S.buzz.until = Date.now() + SAY_TIME * 1000;
+  S = saved.S; S.steals ??= []; H = { ...saved.H, next: null };
+  // Deck nach Änderungen an der Songliste bereinigen
+  if (H.packs.some(k => !SONGS[k])) H.packs = ['international'];
+  const ok = new Set(H.packs.flatMap(k => SONGS[k]).map(x => x.t + x.a)); H.deck = H.deck.filter(x => ok.has(x.t + x.a)); S.playing = false; S.loading = false; if (S.buzz?.until) S.buzz.until = Date.now() + SAY_TIME * 1000;
   if (S.buzz?.pending) S.buzz = null;
   if (S.phase === 'lobby' && Spotify.connected) S.src = 'spotify';
   startHost();
@@ -398,7 +401,7 @@ function dock(me, act, mine, rev, placing, board) {
   if (!board && !rev && !b && !ui.steal) h += `<button class="buzz" data-buzz ${S.loading ? 'disabled' : ''}>BUZZER</button>`;
   if (placing && ui.slot != null) h += btn('lock', 'Hier einordnen');
   if (!board && canSteal(me)) h = (ui.steal ? `<div class="row">${btn('nosteal', 'Abbrechen', 'ghost auto')}${btn('steal', 'Hitster! setzen', 'auto', ui.slot == null ? 'disabled' : '')}</div>` : btn('dosteal', 'Hitster! (1 Punkt)')) + h;
-  else if (!board && !rev && !mine && S.slot != null && !S.auto) h = `<p class="muted small">${S.steals.some(x => x.id === me.id) ? 'Dein Hitster! ist gesetzt.' : 'Für Hitster! brauchst du 1 Punkt.'}</p>` + h;
+  else if (!board && !rev && !mine) h = btn('dosteal', S.steals.some(x => x.id === me.id) ? 'Dein Hitster! ist gesetzt.' : S.auto ? 'Hitster! (diese Runde nicht möglich)' : me.pts < 1 ? 'Hitster! (1 Punkt nötig)' : 'Hitster! (gleich nach dem Einordnen)', '', 'disabled') + h;
   if (!rev && S.slot == null) {
     const x = [];
     if (mine && me.pts >= 1 && !b && S.src !== 'cards') x.push(btn('skip', 'Song tauschen (1 Punkt)', 'ghost auto', S.loading ? 'disabled' : ''));
