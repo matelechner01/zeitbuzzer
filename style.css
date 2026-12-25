@@ -115,3 +115,9 @@ a { color: var(--gold); }
 .mark { border-radius: 9px; border: 3px dashed var(--gold); min-height: 66px; }
 @media (min-width: 900px) { .page:has(.join) { max-width: 560px; } #toast { bottom: 40px; } }
 @media (max-width: 700px) { .board { padding: 16px; height: auto; min-height: 100dvh; } .rows li { flex-direction: column; align-items: stretch; } .who { flex: none; } .rows { overflow: visible; } }
+
+.board { gap: 16px; padding-top: 20px; padding-bottom: 14px; } .board .rows { padding: 0; }
+.rows.many { gap: 7px; } .rows.many li { padding: 5px 12px; border-width: 2px; }
+.rows.many .cell span { -webkit-line-clamp: 1; height: 1.2em; margin: 3px 7px 4px; overflow-wrap: normal; word-break: break-all; }
+.rows.many .cell b { font-size: 20px; padding: 0; } .rows.many .mark { min-height: 50px; } .rows.many .who b { font-size: 20px; }
+.rows.lots .cell span { display: none; } .rows.lots .mark { min-height: 28px; } .rows.lots .who span { font-size: 14px; }

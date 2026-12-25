@@ -377,7 +377,7 @@ function vBoard() {
   const rows = S.players.map(p => `<li class="${p.id === act.id ? 'turn' : ''} ${p.on ? '' : 'off'}"><div class="who"><b>${esc(p.name)}</b><span>${p.cards.length} / ${S.target} · ${n1(p.pts, 'Punkt', 'Punkte')}</span></div><div class="cells" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${p.cards.map((c, i) => `${!rev && p.id === act.id && S.slot === i ? '<i class="mark"></i>' : ''}<div class="cell ${rev && S.ok && p.id === act.id && i === S.slot ? 'new' : ''}"><b style="background:${color(+c.y)}">${esc(c.y)}</b><span>${esc(c.t)}</span></div>`).join('')}${!rev && p.id === act.id && S.slot === p.cards.length ? '<i class="mark"></i>' : ''}</div></li>`).join('');
   return `<main class="board"><header><div class="bs"><h1 class="${rev ? (S.ok ? 'good' : 'bad') : ''}">${head}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="join mini">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}<b>${esc(S.code)}</b></div></header>
   <section class="mid">${mid}${banner}<div class="ctl">${dock({ pts: 0 }, act, false, rev, false, true)}</div></section>
-  <ul class="rows tl" data-k="board">${rows}</ul></main>`;
+  <ul class="rows tl ${S.players.length > 6 ? 'many lots' : S.players.length > 3 ? 'many' : ''}" data-k="board">${rows}</ul></main>`;
 }
 function vEnd() {
   const w = P(S.winner), r = [...S.players].sort((a, b) => b.cards.length - a.cards.length || b.pts - a.pts);
