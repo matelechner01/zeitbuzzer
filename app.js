@@ -316,10 +316,12 @@ function render() {
   const tl = $app.querySelector('.tl'), top = tl?.scrollTop, key = tl?.dataset.k;
   const f = document.activeElement?.dataset?.in, sel = f && document.activeElement.selectionStart;
   const open = [...$app.querySelectorAll('details[open]')].map(d => d.id);
+  const dt = $app.querySelector('.dock')?.scrollTop;
   $app.innerHTML = ui.view === 'home' ? vHome() : ui.view === 'wait' || !S ? vWait() : S.phase === 'lobby' ? vLobby() : S.phase === 'end' ? vEnd() : P(ME) ? vGame() : vBoard();
   const an = S ? S.round + S.phase + (S.buzz ? !!S.buzz.order + '' + S.buzz.cur : '') : ''; $app.classList.toggle('still', an === ui.anim); ui.anim = an;
   open.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   const t2 = $app.querySelector('.tl'); if (t2 && t2.dataset.k === key) t2.scrollTop = top;
+  const dk = $app.querySelector('.dock'); if (dk && dt) dk.scrollTop = dt;
   if (f) { const el = $app.querySelector(`[data-in=${f}]`); if (el) { el.focus(); try { el.setSelectionRange(sel, sel); } catch {} } }
 }
 
@@ -391,10 +393,11 @@ function dock(me, act, mine, rev, placing, board) {
     h += `<div class="first ${own ? 'me' : ''}"><strong>${b.cur ? (own ? 'Jetzt bist du dran!' : `Jetzt ist ${esc(first.name)} dran`) : own ? 'Du warst am schnellsten!' : `${esc(first.name)} war am schnellsten`}</strong>${rev ? judgeText(b) : b.said ? 'Antwort steht, warten auf die Auflösung.' : own ? 'Sag laut Titel und Interpret.' : 'Sagt jetzt Titel und Interpret.'}${rev ? '' : queueHtml(rest)}${cdHtml()}</div>`;
     if (!rev && own && !b.said) h += btn('said', 'Gesagt!');
   } else if (b?.order && !rev) h += `<div class="first"><strong>Keiner hat’s gewusst</strong>${b.order.length < S.players.length ? 'Wer noch nicht dran war, kann buzzern.' : 'Alle waren dran.'}</div>`;
-  if (!board && !rev && !b?.pending && b?.order && !b.said && !b.order.some(o => o.id === me.id)) h += `<button class="buzz small" data-buzz ${ui.buzzed === S.bz ? 'disabled' : ''}>BUZZER</button>`;
-  if (!board && !rev && !b) h += `<button class="buzz" data-buzz ${S.loading ? 'disabled' : ''}>BUZZER</button>`;
+  if (!board && !rev && !ui.steal && !b?.pending && b?.order && !b.said && !b.order.some(o => o.id === me.id)) h += `<button class="buzz small" data-buzz ${ui.buzzed === S.bz ? 'disabled' : ''}>BUZZER</button>`;
+  if (!board && !rev && !b && !ui.steal) h += `<button class="buzz" data-buzz ${S.loading ? 'disabled' : ''}>BUZZER</button>`;
   if (placing && ui.slot != null) h += btn('lock', 'Hier einordnen');
-  if (!board && canSteal(me)) h += ui.steal ? `<div class="row">${btn('nosteal', 'Abbrechen', 'ghost auto')}${btn('steal', 'Hitster! setzen', 'auto', ui.slot == null ? 'disabled' : '')}</div>` : btn('dosteal', 'Hitster! (1 Punkt)', 'ghost');
+  if (!board && canSteal(me)) h = (ui.steal ? `<div class="row">${btn('nosteal', 'Abbrechen', 'ghost auto')}${btn('steal', 'Hitster! setzen', 'auto', ui.slot == null ? 'disabled' : '')}</div>` : btn('dosteal', 'Hitster! (1 Punkt)')) + h;
+  else if (!board && !rev && !mine && S.slot != null && !S.auto) h = `<p class="muted small">${S.steals.some(x => x.id === me.id) ? 'Dein Hitster! ist gesetzt.' : 'Für Hitster! brauchst du 1 Punkt.'}</p>` + h;
   if (!rev && S.slot == null) {
     const x = [];
     if (mine && me.pts >= 1 && !b && S.src !== 'cards') x.push(btn('skip', 'Song tauschen (1 Punkt)', 'ghost auto', S.loading ? 'disabled' : ''));
