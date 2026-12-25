@@ -12,7 +12,7 @@ Musik-Timeline-Partyspiel fürs Wohnzimmer. Jeder hat seine Karten am eigenen Ha
 4. Der Host löst auf und bestätigt, ob der Buzzer richtig lag (1 Bonuspunkt).
 5. Wer zuerst die eingestellte Kartenzahl hat, gewinnt.
 
-Nach dem Buzzern bleiben 10 Sekunden zum Antworten.
+Nach dem Buzzern bleiben 10 Sekunden zum Antworten („Gesagt!“ stoppt den Timer). Danach ist automatisch der Nächstschnellste dran, und wer noch nicht gebuzzert hat, kann es weiter tun.
 
 Bonuspunkte: 1 Punkt tauscht den Song, 3 Punkte kaufen eine Karte. „Hitster!“ kostet 1 Punkt: Nach dem Einordnen tippt man eine andere Stelle. War die Einordnung falsch und die eigene richtig, bekommt man die Karte.
 

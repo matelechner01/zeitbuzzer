@@ -62,7 +62,7 @@ async function resumeHost() {
   code = saved.S.code;
   try { net = await connect(BROKERS[code[0]], [PREFIX + code + '/h'], (t, m) => H && onHostMsg(m)); }
   catch { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
-  S = saved.S; S.steals ??= []; H = { ...saved.H, next: null }; S.playing = false; S.loading = false; if (S.buzz?.until) S.buzz.until = 0;
+  S = saved.S; S.steals ??= []; H = { ...saved.H, next: null }; S.playing = false; S.loading = false; if (S.buzz?.until) S.buzz.until = Date.now() + SAY_TIME * 1000;
   if (S.buzz?.pending) S.buzz = null;
   if (S.phase === 'lobby' && Spotify.connected) S.src = 'spotify';
   startHost();
@@ -158,13 +158,21 @@ function reveal() {
     const w = S.steals.find(x => fits(x.slot) && P(x.id));
     if (w) { const q = P(w.id); let i = q.cards.findIndex(x => x.y > c.y); if (i < 0) i = q.cards.length; q.cards.splice(i, 0, c); S.got = { id: q.id, i, steal: true }; }
   }
-  S.card = c; S.phase = 'reveal'; S.judged = !S.buzz;
+  S.card = c; S.phase = 'reveal'; S.judged = !cur(); if (S.buzz?.pending) S.buzz = null;
   push(); prefetch();
 }
+const cur = () => S.buzz?.order?.[S.buzz.cur];
+// Nächster in der Buzzer-Reihenfolge; ist keiner mehr da, läuft die Musik weiter und der Buzzer ist frei
+function advance() {
+  if (S.phase !== 'play' || !cur()) return;
+  S.buzz.cur++; S.buzz.said = false; S.buzz.until = cur() ? Date.now() + SAY_TIME * 1000 : 0; push();
+  if (!cur() && !S.playing && S.players.some(p => !S.buzz.order.some(o => o.id === p.id))) music(true);
+}
+setInterval(() => { if (H && S?.phase === 'play' && cur() && !S.buzz.said && Date.now() > S.buzz.until + 500) advance(); }, 150);
 function judge(yes) {
-  if (S.judged || !S.buzz?.order) return;
+  if (S.judged || !cur()) return;
   S.judged = true; S.buzz.won = yes;
-  if (yes) { const p = P(S.buzz.order[0].id); if (p) p.pts++; }
+  if (yes) { const p = P(cur().id); if (p) p.pts++; }
   push();
 }
 function next() {
@@ -189,16 +197,23 @@ function onHostMsg(m) {
   }
   if (!p) return;
   if (m.t === 'buzz') {
-    if (S.phase !== 'play' || m.r !== S.round || m.bz !== S.bz || (S.buzz && !S.buzz.pending)) return;
+    if (S.phase !== 'play' || m.r !== S.round || m.bz !== S.bz) return;
     // Zeitpunkt nur glauben, wenn er plausibel ist
     const at = Number.isFinite(m.at) && m.at <= now + 60 && m.at > now - 3000 ? m.at : now;
+    if (S.buzz?.order) { // Nachzügler hinten anstellen
+      if (S.buzz.order.some(o => o.id === p.id)) return;
+      const free = !cur(); S.buzz.order.push({ id: p.id, name: p.name, d: Math.max(0, Math.round(at - S.buzz.t0)) });
+      if (free) { S.buzz.until = now + SAY_TIME * 1000; S.buzz.said = false; }
+      push(); if (free && S.playing) music(false);
+      return;
+    }
     if (!S.buzz) {
       S.buzz = { pending: true }; H.hits = {};
       const bz = S.bz;
       setTimeout(() => {
         if (!S.buzz?.pending || S.bz !== bz) return;
         const hits = Object.entries(H.hits).sort((a, b) => a[1] - b[1]);
-        S.buzz = { until: Date.now() + SAY_TIME * 1000, order: hits.map(([id, t]) => ({ id, name: P(id)?.name || '?', d: Math.round(t - hits[0][1]) })) };
+        S.buzz = { t0: hits[0][1], cur: 0, said: false, until: Date.now() + SAY_TIME * 1000, order: hits.map(([id, t]) => ({ id, name: P(id)?.name || '?', d: Math.round(t - hits[0][1]) })) };
         push();
       }, BUZZ_WAIT);
       H.hits[m.pid] = at;
@@ -208,6 +223,7 @@ function onHostMsg(m) {
     return;
   }
   if (m.t === 'lock' && S.phase === 'play' && m.r === S.round && p === active() && S.slot == null && Number.isInteger(m.slot) && m.slot >= 0 && m.slot <= p.cards.length) { S.slot = m.slot; return push(); }
+  if (m.t === 'said' && S.phase === 'play' && cur()?.id === p.id && !S.buzz.said) { S.buzz.said = true; return push(); }
   if (m.t === 'steal' && S.phase === 'play' && m.r === S.round && p !== active() && S.slot != null && p.pts >= 1 && Number.isInteger(m.slot) && m.slot >= 0 && m.slot <= active().cards.length
     && m.slot !== S.slot && !S.steals.some(x => x.id === p.id || x.slot === m.slot)) { p.pts--; S.steals.push({ id: p.id, slot: m.slot }); return push(); }
   if (m.t === 'skip' && S.phase === 'play' && m.r === S.round && p === active() && S.slot == null && !S.buzz && !S.loading && S.src !== 'cards' && p.pts >= 1) { p.pts--; return newSong(); }
@@ -277,7 +293,7 @@ let lock; async function wake() { try { lock = await navigator.wakeLock?.request
 /* ---------- Countdown nach dem Buzzern ---------- */
 const left = () => Math.max(0, Math.min(SAY_TIME, Math.ceil((S.buzz.until - Date.now() - (H ? 0 : offset)) / 1000)));
 const cdText = n => n ? `${n}` : 'Zeit um!';
-const cdHtml = () => S.phase === 'play' && S.buzz?.order ? `<div class="cd ${left() ? '' : 'out'}" data-cd role="timer">${cdText(left())}</div>` : '';
+const cdHtml = () => S.phase === 'play' && cur() && !S.buzz.said ? `<div class="cd ${left() ? '' : 'out'}" data-cd role="timer">${cdText(left())}</div>` : '';
 let ac; const audio = () => { try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} };
 document.addEventListener('pointerdown', audio);
 function beep(f, d) { if (!ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .15; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); }
@@ -304,7 +320,7 @@ function render() {
   const f = document.activeElement?.dataset?.in, sel = f && document.activeElement.selectionStart;
   const open = [...$app.querySelectorAll('details[open]')].map(d => d.id);
   $app.innerHTML = ui.view === 'home' ? vHome() : ui.view === 'wait' || !S ? vWait() : S.phase === 'lobby' ? vLobby() : S.phase === 'end' ? vEnd() : P(ME) ? vGame() : vBoard();
-  const an = S ? S.round + S.phase + (S.buzz ? !!S.buzz.order : '') : ''; $app.classList.toggle('still', an === ui.anim); ui.anim = an;
+  const an = S ? S.round + S.phase + (S.buzz ? !!S.buzz.order + '' + S.buzz.cur : '') : ''; $app.classList.toggle('still', an === ui.anim); ui.anim = an;
   open.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   const t2 = $app.querySelector('.tl'); if (t2 && t2.dataset.k === key) t2.scrollTop = top;
   if (f) { const el = $app.querySelector(`[data-in=${f}]`); if (el) { el.focus(); try { el.setSelectionRange(sel, sel); } catch {} } }
@@ -367,15 +383,19 @@ function vGame() {
 }
 const canSteal = me => !!me && S.phase === 'play' && S.slot != null && me.id !== active().id && me.pts >= 1 && !S.steals.some(x => x.id === me.id);
 const stealMsg = () => S.got?.steal ? `<p class="verdict good">Hitster! ${S.got.id === ME ? 'Du schnappst' : esc(P(S.got.id)?.name) + ' schnappt'} ${S.got.id === ME ? 'dir' : 'sich'} die Karte.</p>` : S.steals.length ? '<p class="muted">Hitster! hat diesmal nichts gebracht.</p>' : '';
+const judgeText = b => S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?';
+const queueHtml = rest => rest.length ? `<div class="rank">Danach: ${rest.slice(0, 4).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : '';
 function dock(me, act, mine, rev, placing, board) {
-  let h = ''; const b = S.buzz, first = b?.order?.[0];
+  let h = ''; const b = S.buzz, first = cur();
   if (board) h = '';
   else if (b?.pending) h += `<div class="first"><strong>${ui.buzzed === S.bz ? 'Gebuzzert!' : 'Buzzer!'}</strong>Wer war am schnellsten?</div>`;
   else if (first) {
-    const who = first.id === ME ? 'Du warst' : esc(first.name) + ' war';
-    h += `<div class="first ${first.id === ME ? 'me' : ''}"><strong>${who} am schnellsten${first.id === ME ? '!' : ''}</strong>${rev ? (S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?') : first.id === ME ? 'Sag laut Titel und Interpret.' : 'Sagt jetzt Titel und Interpret.'}
-    ${!rev && b.order.length > 1 ? `<div class="rank">${b.order.slice(1, 4).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : ''}${cdHtml()}</div>`;
-  } else if (!rev) h += `<button class="buzz" data-buzz ${S.loading ? 'disabled' : ''}>BUZZER</button>`;
+    const own = first.id === ME, rest = b.order.slice(b.cur + 1);
+    h += `<div class="first ${own ? 'me' : ''}"><strong>${b.cur ? (own ? 'Jetzt bist du dran!' : `Jetzt ist ${esc(first.name)} dran`) : own ? 'Du warst am schnellsten!' : `${esc(first.name)} war am schnellsten`}</strong>${rev ? judgeText(b) : b.said ? 'Antwort steht, warten auf die Auflösung.' : own ? 'Sag laut Titel und Interpret.' : 'Sagt jetzt Titel und Interpret.'}${rev ? '' : queueHtml(rest)}${cdHtml()}</div>`;
+    if (!rev && own && !b.said) h += btn('said', 'Gesagt!');
+  } else if (b?.order && !rev) h += `<div class="first"><strong>Keiner hat’s gewusst</strong>${b.order.length < S.players.length ? 'Wer noch nicht dran war, kann buzzern.' : 'Alle waren dran.'}</div>`;
+  if (!board && !rev && !b?.pending && b?.order && !b.said && !b.order.some(o => o.id === me.id)) h += `<button class="buzz small" data-buzz ${ui.buzzed === S.bz ? 'disabled' : ''}>BUZZER</button>`;
+  if (!board && !rev && !b) h += `<button class="buzz" data-buzz ${S.loading ? 'disabled' : ''}>BUZZER</button>`;
   if (placing && ui.slot != null) h += btn('lock', 'Hier einordnen');
   if (!board && canSteal(me)) h += ui.steal ? `<div class="row">${btn('nosteal', 'Abbrechen', 'ghost auto')}${btn('steal', 'Hitster! setzen', 'auto', ui.slot == null ? 'disabled' : '')}</div>` : btn('dosteal', 'Hitster! (1 Punkt)', 'ghost');
   if (!rev && S.slot == null) {
@@ -388,18 +408,21 @@ function dock(me, act, mine, rev, placing, board) {
   if (rev) return h + (!S.judged ? `<div class="row">${btn('no', 'Nein', 'ghost auto')}${btn('yes', 'Ja, 1 Punkt', 'auto')}</div>` : btn('next', 'Nächste Runde')) + (S.src !== 'cards' ? btn('music', S.playing ? 'Musik aus' : 'Musik an', 'ghost') : '');
   if (S.src === 'cards' && S.slot != null && !b?.pending) h += `<div class="row"><input type="number" class="grow" style="flex:0 0 96px;width:96px" inputmode="numeric" data-in="cy" placeholder="Jahr" aria-label="Jahr" value="${esc(ui.cy)}"><input type="text" class="grow" data-in="ct" placeholder="Titel (optional)" aria-label="Titel" value="${esc(ui.ct)}"></div>`;
   h += `<div class="row">${S.src !== 'cards' ? btn('music', S.playing ? 'Pause' : 'Musik an', 'ghost auto', S.loading ? 'disabled' : '') : ''}${btn('reveal', 'Auflösen', 'auto', S.slot == null || b?.pending ? 'disabled' : '')}</div>`;
+  if (first && !b.said) h += `<div class="row">${btn('hsaid', 'Gesagt', 'ghost auto')}${btn('adv', 'Nächster', 'ghost auto')}</div>`;
   const l = [];
-  if (first) l.push('<button class="link small" data-a="rebuzz">Buzzer wieder freigeben</button>');
+  if (first?.id && b.said) l.push('<button class="link small" data-a="adv">Falsch, Nächster</button>');
+  if (b?.order) l.push('<button class="link small" data-a="rebuzz">Buzzer wieder freigeben</button>');
   if (S.slot == null && !act.on) l.push(`<button class="link small" data-a="next">${esc(act.name)} überspringen</button>`);
   return h + (l.length ? `<div class="row" style="justify-content:space-between">${l.join('')}</div>` : '');
 }
 function vBoard() {
-  const act = active(), rev = S.phase === 'reveal', b = S.buzz, first = b?.order?.[0], cols = Math.max(S.target, ...S.players.map(p => p.cards.length + (p.id === act.id && !rev ? S.steals.length + (S.slot != null) : 0)));
+  const act = active(), rev = S.phase === 'reveal', b = S.buzz, first = cur(), cols = Math.max(S.target, ...S.players.map(p => p.cards.length + (p.id === act.id && !rev ? S.steals.length + (S.slot != null) : 0)));
   const marks = (p, i) => rev || p.id !== act.id ? '' : (S.slot === i ? '<i class="mark"></i>' : '') + S.steals.filter(x => x.slot === i).map(x => `<i class="mark st">${esc(P(x.id)?.name)}</i>`).join('');
   const q = qrcode(0, 'M'); q.addData(link()); q.make();
   let mid = '';
   if (rev) mid = `<div class="reveal"><div class="y" style="background:${color(+S.card.y)}">${esc(S.card.y)}</div><div class="n"><b>${esc(S.card.t)}</b>${esc(S.card.a)}</div></div>`;
-  const banner = b?.pending ? '<div class="first"><strong>Buzzer!</strong>Wer war am schnellsten?</div>' : first ? `<div class="first"><strong>${esc(first.name)} war am schnellsten</strong>${rev ? (S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?') : 'Sagt jetzt Titel und Interpret.'}${b.order.length > 1 ? `<div class="rank">${b.order.slice(1, 5).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : ''}${cdHtml()}</div>` : '';
+  const banner = b?.pending ? '<div class="first"><strong>Buzzer!</strong>Wer war am schnellsten?</div>' : first ? `<div class="first"><strong>${b.cur ? `Jetzt ist ${esc(first.name)} dran` : `${esc(first.name)} war am schnellsten`}</strong>${rev ? judgeText(b) : b.said ? 'Antwort steht. Jetzt auflösen.' : 'Sagt jetzt Titel und Interpret.'}${rev ? '' : queueHtml(b.order.slice(b.cur + 1))}${cdHtml()}</div>`
+    : b?.order && !rev ? `<div class="first"><strong>Keiner hat’s gewusst</strong>${b.order.length < S.players.length ? 'Wer noch nicht dran war, kann weiter buzzern.' : 'Alle waren dran.'}</div>` : '';
   const head = rev ? (S.got?.steal ? `Hitster! ${esc(P(S.got.id)?.name)} schnappt sich die Karte.` : S.ok ? `Richtig! Die Karte geht an ${esc(act.name)}.` : S.slot == null ? `${esc(act.name)} hat nicht eingeordnet.` : `Falsch, ${esc(act.name)} bekommt keine Karte.`) : S.slot != null ? `${esc(act.name)} hat eingeordnet` : `${esc(act.name)} ist dran`;
   const sub = rev ? '' : S.slot != null && S.players.some(canSteal) ? 'Falsch? Jetzt am Handy „Hitster!“ drücken (1 Punkt), dann auflösen.' : S.loading ? 'Song wird geladen …' : S.src === 'cards' ? 'Karte scannen und Musik starten' : S.playing ? 'Musik läuft. Buzzern am Handy!' : 'Musik pausiert';
   const rows = S.players.map(p => `<li class="${p.id === act.id ? 'turn' : ''} ${p.on ? '' : 'off'}"><div class="who"><b>${esc(p.name)}</b><span>${p.cards.length} / ${S.target} · ${n1(p.pts, 'Punkt', 'Punkte')}</span></div><div class="cells" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${p.cards.map((c, i) => `${marks(p, i)}<div class="cell ${rev && S.got?.id === p.id && i === S.got.i ? 'new' : ''}"><b style="background:${color(+c.y)}">${esc(c.y)}</b><span>${esc(c.t)}</span></div>`).join('')}${marks(p, p.cards.length)}</div></li>`).join('');
@@ -430,6 +453,7 @@ const actions = {
   skip() { toHost({ t: 'skip', r: S.round }); },
   buy() { toHost({ t: 'buy', n: P(ME).cards.length }); },
   music() { music(!S.playing); },
+  said() { toHost({ t: 'said' }); }, hsaid() { S.buzz.said = true; push(); }, adv: advance,
   yes() { judge(true); }, no() { judge(false); },
   rebuzz() { S.buzz = null; S.bz++; push(); },
   lobby() { S.phase = 'lobby'; for (const p of S.players) { p.cards = []; p.pts = 0; } S.buzz = null; push(); }

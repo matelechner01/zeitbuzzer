@@ -130,3 +130,4 @@ a { color: var(--gold); }
 .slot.taken { display: grid; place-items: center; border: 2px solid var(--red); color: var(--cream); }
 .mark.st { border-color: var(--red); font-style: normal; font-size: 14px; font-weight: 700; display: grid; place-items: center; overflow: hidden; text-align: center; }
 .slot.taken.act { border-color: var(--gold); }
+.buzz.small { height: 72px; font-size: 26px; }
