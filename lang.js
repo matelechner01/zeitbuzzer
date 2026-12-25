@@ -1,4 +1,4 @@
-// Sprache: Oberfläche ist auf Deutsch geschrieben und wird hier ins Ungarische übersetzt.
+// Sprache: Oberfläche ist auf Deutsch geschrieben und wird hier ins Ungarische und Englische übersetzt.
 // Jedes Gerät merkt sich seine eigene Wahl. Songtitel und Namen bleiben unangetastet.
 let LANG = (() => { try { return JSON.parse(localStorage.getItem('zb.lang')) || 'hu'; } catch { return 'hu'; } })();
 const HU = {
@@ -50,22 +50,163 @@ const HU_RE = [
   [/^(.+) lässt einordnen$/, '$1 biztos helyet kért'], [/^(.+) hat eingeordnet$/, '$1 már választott'], [/^Jetzt ist (.+) dran$/, 'Most $1 jön'], [/^(.+) ist dran$/, '$1 következik'],
   [/^(.+) war am schnellsten$/, '$1 volt a leggyorsabb'], [/^Danach: (.+)$/, 'Utána: $1'], [/^(.+) gewinnt!$/, '$1 nyert!'], [/^(.+) überspringen$/, '$1 kihagyása'], [/^Spotify-Fehler (\d+)$/, 'Spotify-hiba: $1']
 ];
+const EN = {
+ "Song hören, ins richtige Jahr einordnen. Wer zuerst buzzert, holt den Bonuspunkt.": "Listen to the song and place it in the right year. The fastest on the buzzer can win a bonus point.",
+ "Dein Name": "Your name",
+ "Raumcode": "Room code",
+ "Mitspielen": "Join game",
+ "Dashboard öffnen (Laptop, TV)": "Open dashboard (laptop, TV)",
+ "Raum am Handy öffnen und mitspielen": "Open a room on this phone and play",
+ "Das Dashboard zeigt allen den Spielstand und steuert das Spiel, du spielst zusätzlich mit dem Handy mit. Die Seite des Hosts muss offen bleiben.": "The dashboard shows everyone the score and controls the game. You play on your phone too. The host’s page has to stay open.",
+ "Verbinde …": "Connecting…",
+ "Abbrechen": "Cancel",
+ "Host": "Host",
+ "Du bist dabei. Gleich startet der Host das Spiel.": "You’re in! The host will start the game soon.",
+ "Raum verlassen": "Leave room",
+ "Scannen oder Code eingeben": "Scan or enter the code",
+ "Einladungslink teilen": "Share invite link",
+ "Dieses Gerät ist nur Dashboard, spielt nicht mit": "This device is only the dashboard, not a player",
+ "Musik": "Music",
+ "Spotify, ganze Songs": "Spotify, full songs",
+ "Hörproben (30 Sekunden)": "Previews (30 seconds)",
+ "Echte Karten, eigene Musik": "Real cards, your own music",
+ "Ihr scannt eure Karten wie gewohnt. Beim Auflösen trägt der Host das Jahr ein.": "Scan your cards as usual. The host enters the year when revealing.",
+ "Songs": "Songs",
+ "International": "International",
+ "Ungarisch": "Hungarian",
+ "Weihnachten": "Christmas",
+ "Karten zum Sieg": "Cards needed to win",
+ "Spiel starten": "Start game",
+ "Raum schließen": "Close room",
+ "Wirklich schließen? Alle fliegen raus": "Really close? Everyone gets kicked out",
+ "So bekommst du die Client-ID (einmalig)": "How to get the Client ID (once)",
+ "öffnen und mit dem Premium-Konto anmelden.": "– open it and log in with the Premium account.",
+ "„Create app“ wählen, Name egal, „Web API“ ankreuzen.": "Choose “Create app”, any name, tick “Web API”.",
+ "Als Redirect URI genau das eintragen:": "Enter exactly this as Redirect URI:",
+ "Speichern, Client ID kopieren und oben einfügen.": "Save, copy the Client ID and paste it above.",
+ "Mit Spotify verbinden": "Connect Spotify",
+ "Musik läuft auf": "Play music on",
+ "Suche Geräte …": "Looking for devices…",
+ "Kein Gerät gefunden": "No device found",
+ "Gerät fehlt? Dort Spotify öffnen, kurz einen Song abspielen, dann neu suchen. Am besten ein Gerät, dessen Bildschirm keiner sieht, sonst steht dort der Titel.": "Device missing? Open Spotify on it, play a song briefly, then search again. Pick a device whose screen nobody can see, because it shows the title.",
+ "Neu suchen": "Search again",
+ "Spotify trennen": "Disconnect Spotify",
+ "Deine Timeline": "Your timeline",
+ "Hier": "Here",
+ "Wo gehört der Song wirklich hin?": "Where does the song really go?",
+ "Wird für dich eingeordnet.": "The song will be placed for you.",
+ "Eingeordnet. Gleich wird aufgelöst.": "Placed! The reveal is coming up.",
+ "Du bist dran. Wo gehört der Song hin?": "Your turn. Where does the song go?",
+ "Song wird geladen …": "Loading song…",
+ "Karte scannen und Musik starten": "Scan the card and start the music",
+ "Musik läuft": "Music playing",
+ "Musik pausiert": "Music paused",
+ "Musik läuft. Buzzern am Handy!": "Music playing. Buzz on your phone!",
+ "Du": "You",
+ "Spieler": "Players",
+ "Verbindung unterbrochen, verbinde neu …": "Connection lost, reconnecting…",
+ "Hitster! Du schnappst dir die Karte.": "Hitster! You steal the card.",
+ "Hitster! hat diesmal nichts gebracht.": "Hitster! didn’t pay off this time.",
+ "Gewusst: 1 Bonuspunkt": "Correct: 1 bonus point",
+ "Nicht gewusst, kein Bonuspunkt": "Wrong, no bonus point",
+ "Titel und Interpret gewusst?": "Got the title and artist right?",
+ "Gebuzzert!": "You buzzed!",
+ "Buzzer!": "Buzzer!",
+ "Wer war am schnellsten?": "Who was fastest?",
+ "Jetzt bist du dran!": "Now it’s your go!",
+ "Du warst am schnellsten!": "You were fastest!",
+ "Antwort steht, warten auf die Auflösung.": "Answer given, waiting for the reveal.",
+ "Antwort steht. Jetzt auflösen.": "Answer given. Time to reveal.",
+ "Sag laut Titel und Interpret.": "Say the title and artist out loud.",
+ "Sagt jetzt Titel und Interpret.": "Now names the title and artist.",
+ "Gesagt!": "I said it!",
+ "Gesagt": "Answered",
+ "Nächster": "Next player",
+ "Falsch, Nächster": "Wrong, next player",
+ "Keiner hat’s gewusst": "Nobody knew it",
+ "Wer noch nicht dran war, kann buzzern.": "Anyone who hasn’t tried yet can buzz.",
+ "Wer noch nicht dran war, kann weiter buzzern.": "Anyone who hasn’t tried yet can buzz.",
+ "Alle waren dran.": "Everyone has had a go.",
+ "BUZZER": "BUZZER",
+ "Zeit um!": "Time’s up!",
+ "Hier einordnen": "Place here",
+ "Hitster! setzen": "Hitster! here",
+ "Hitster! (1 Punkt)": "Hitster! (1 point)",
+ "Dein Hitster! ist gesetzt.": "Your Hitster! is placed.",
+ "Hitster! (diese Runde nicht möglich)": "Hitster! (not possible this round)",
+ "Hitster! (1 Punkt nötig)": "Hitster! (needs 1 point)",
+ "Hitster! (gleich nach dem Einordnen)": "Hitster! (once the song is placed)",
+ "Song tauschen (1 Punkt)": "Swap song (1 point)",
+ "Einordnen lassen (3 Punkte)": "Auto-place (3 points)",
+ "Der Host startet die nächste Runde.": "The host starts the next round.",
+ "Der Host entscheidet.": "The host decides.",
+ "Nein": "No",
+ "Ja, 1 Punkt": "Yes, 1 point",
+ "Nächste Runde": "Next round",
+ "Musik aus": "Music off",
+ "Musik an": "Music on",
+ "Pause": "Pause",
+ "Auflösen": "Reveal",
+ "Jahr": "Year",
+ "Titel": "Title",
+ "Titel (optional)": "Title (optional)",
+ "Buzzer wieder freigeben": "Reset buzzer",
+ "Falsch? Jetzt am Handy „Hitster!“ drücken (1 Punkt), dann auflösen.": "Wrong spot? Press “Hitster!” on your phone now (1 point), then reveal.",
+ "Du gewinnst!": "You win!",
+ "Noch ein Spiel": "Play again",
+ "Der Host kann ein neues Spiel starten.": "The host can start a new game.",
+ "Keine Verbindung zum Spielserver. Internet prüfen.": "Can’t reach the game server. Check your internet.",
+ "Keine Musik gefunden. Internet oder Werbeblocker prüfen.": "No music found. Check your internet or ad blocker.",
+ "Tippe auf „Musik an“": "Tap “Music on”",
+ "Noch niemand da. Mit dem Handy den QR-Code scannen.": "Nobody here yet. Scan the QR code with a phone.",
+ "Wähle mindestens ein Song-Paket": "Choose at least one song pack",
+ "Bitte das Jahr von der Karte eintragen": "Enter the year from the card",
+ "Der Code hat 5 Buchstaben und steht beim Host.": "The code has 5 letters and is shown on the host’s screen.",
+ "Der Host hat dich aus dem Raum entfernt.": "The host removed you from the room.",
+ "Raum nicht gefunden. Ist die Seite beim Host noch offen?": "Room not found. Is the host’s page still open?",
+ "Wie heißt du?": "What’s your name?",
+ "Link kopiert": "Link copied",
+ "Die Client-ID hat 32 Zeichen (0–9, a–f)": "The Client ID has 32 characters (0–9, a–f)",
+ "Spotify-Anmeldung abgebrochen": "Spotify login cancelled",
+ "Spotify verbunden": "Spotify connected",
+ "Spotify-Anmeldung fehlgeschlagen. Client-ID und Redirect-URI prüfen.": "Spotify login failed. Check the Client ID and Redirect URI.",
+ "Spotify-Anmeldung abgelaufen, bitte neu verbinden": "Spotify login expired, please reconnect",
+ "Spotify ist nicht verbunden": "Spotify is not connected",
+ "Spotify: bitte noch einmal versuchen": "Spotify: please try again",
+ "Spotify-Gerät schläft. Dort kurz einen Song starten, dann hier Gerät wählen.": "The Spotify device is asleep. Start a song on it, then choose it here.",
+ "Spotify lehnt ab. Host braucht Premium und Zugriff auf die Client-ID.": "Spotify refused. The host needs Premium and access to the Client ID.",
+ "Spotify-Limit erreicht, kurz warten": "Spotify limit reached, wait a moment"
+};
+const EN_RE = [
+  [/^Mein Raum (\w+) weiterspielen$/, 'Continue my room $1'], [/^Raum (\w+)$/, 'Room $1'], [/^(.+) entfernen$/, 'Remove $1'],
+  [/^1 Spieler$/, '1 player'], [/^(\d+) Spieler$/, '$1 players'], [/^1 Karte$/, '1 card'], [/^(\d+) Karten$/, '$1 cards'], [/^1 Punkt$/, '1 point'], [/^(\d+) Punkte$/, '$1 points'],
+  [/^(\d+) Karten?, (\d+) Punkte?$/, (_, c, p) => `${c} card${c === '1' ? '' : 's'}, ${p} point${p === '1' ? '' : 's'}`],
+  [/^Richtig! Die Karte geht an (.+)\.$/, 'Correct! The card goes to $1.'], [/^(.+) hat nicht eingeordnet\.$/, '$1 didn’t place the song.'], [/^Falsch(?: eingeordnet)?, (.+) bekommt keine Karte\.$/, 'Wrong spot, no card for $1.'],
+  [/^Hitster! (.+) schnappt sich die Karte\.$/, 'Hitster! $1 steals the card.'], [/^Du siehst die Timeline von (.+)$/, 'Viewing $1’s timeline'], [/^Timeline von (.+)$/, '$1’s timeline'],
+  [/^(.*?)vor (\d+)$/, '$1before $2'], [/^(.*?)nach (\d+)$/, '$1after $2'], [/^(.*?)(\d+) bis (\d+)$/, '$1$2 to $3'],
+  [/^(.+) lässt einordnen$/, '$1 uses auto-place'], [/^(.+) hat eingeordnet$/, '$1 has placed the song'], [/^Jetzt ist (.+) dran$/, 'Now it’s $1’s go'], [/^(.+) ist dran$/, '$1’s turn'],
+  [/^(.+) war am schnellsten$/, '$1 was fastest'], [/^Danach: (.+)$/, 'Next: $1'], [/^(.+) gewinnt!$/, '$1 wins!'], [/^(.+) überspringen$/, 'Skip $1'], [/^Spotify-Fehler (\d+)$/, 'Spotify error $1']
+];
+const LANGS = { hu: ['Magyar', HU, HU_RE], de: ['Deutsch'], en: ['English', EN, EN_RE] };
+if (!LANGS[LANG]) LANG = 'hu';
 function tr(text) {
-  if (LANG !== 'hu') return text;
+  const [, dict, res] = LANGS[LANG]; if (!dict) return text;
   const s = String(text), t = s.trim(); if (!t) return s;
-  const one = x => { if (Object.hasOwn(HU, x)) return HU[x]; for (const [re, to] of HU_RE) if (re.test(x)) return x.replace(re, to); return null; };
+  const one = x => { if (Object.hasOwn(dict, x)) return dict[x]; for (const [re, to] of res) if (re.test(x)) return x.replace(re, to); return null; };
   const out = one(t) ?? t.split(' · ').map(x => one(x) ?? x).join(' · ');
   return s.replace(t, () => out);
 }
 function localize(root) {
   document.documentElement.lang = LANG;
-  if (LANG === 'hu') {
+  if (LANGS[LANG][1]) {
     const skip = '.card,.cell,.reveal,.who b,.mark,code,.join b,.people li > span:first-child:not(:has(span))', w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
     while (w.nextNode()) if (!w.currentNode.parentElement.closest(skip)) list.push(w.currentNode);
     for (const n of list) { const t = tr(n.data); if (t !== n.data) n.data = t; }
     for (const a of ['placeholder', 'aria-label']) for (const el of root.querySelectorAll(`[${a}]`)) el.setAttribute(a, tr(el.getAttribute(a)));
   }
-  const b = document.createElement('button');
-  b.className = 'lang'; b.dataset.a = 'lang'; b.textContent = LANG === 'hu' ? 'Deutsch' : 'Magyar'; b.lang = LANG === 'hu' ? 'de' : 'hu';
+  const b = document.createElement('select');
+  b.className = 'lang'; b.setAttribute('aria-label', 'Nyelv, Sprache, Language');
+  for (const k in LANGS) { const o = new Option(LANGS[k][0], k, false, k === LANG); o.lang = k; b.add(o); }
+  b.onchange = () => { LANG = b.value; store.set('lang', LANG); b.blur(); render(); };
   const p = root.querySelector('.page'); if (p) p.prepend(b); else root.querySelector('.tabs, .board .bs')?.append(b);
 }

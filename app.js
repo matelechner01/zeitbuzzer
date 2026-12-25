@@ -442,7 +442,6 @@ function vEnd() {
 /* ---------- Eingaben ---------- */
 const actions = {
   join, create: () => createRoom(false), board: () => createRoom(true), resume: resumeHost, start: startGame, reveal, next, devs: loadDevices,
-  lang() { LANG = LANG === 'hu' ? 'de' : 'hu'; store.set('lang', LANG); render(); },
   leave() { leave(); render(); },
   close(_, el) { if (el.dataset.sure) { store.set('host', null); leave(); render(); } else { el.dataset.sure = 1; el.textContent = tr('Wirklich schließen? Alle fliegen raus'); } },
   kick(v) { S.players = S.players.filter(p => p.id !== v); S.kicked.push(v); push(); },

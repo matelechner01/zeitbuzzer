@@ -150,3 +150,4 @@ a { color: var(--gold); }
 
 .lang { align-self: flex-end; background: none; border: 2px solid var(--line); border-radius: 10px; min-height: 44px; padding: 6px 14px; color: var(--muted); font-weight: 700; margin-bottom: -10px; }
 .tabs .lang { flex: 0 0 auto; margin: 0; align-self: center; margin-left: auto; } .board .lang { margin: 10px 0 0; min-height: 36px; padding: 2px 12px; }
+.lang, select.lang { width: auto; font-size: 16px; }

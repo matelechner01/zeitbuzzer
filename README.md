@@ -36,4 +36,4 @@ Songs stehen in `songs.js` und lassen sich zeilenweise ergänzen.
 
 ## Sprache
 
-Standard ist Ungarisch, jedes Gerät kann auf Deutsch umschalten. Übersetzungen stehen in `lang.js`.
+Standard ist Ungarisch, jedes Gerät kann auf Deutsch oder Englisch umschalten. Übersetzungen stehen in `lang.js`.
