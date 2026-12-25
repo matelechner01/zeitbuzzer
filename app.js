@@ -3,7 +3,7 @@
    Zeitpunkt des Drückens mit. Der Host wartet kurz auf alle und vergleicht dann diese Zeitpunkte. */
 const BROKERS = { A: 'wss://broker.emqx.io:8084/mqtt', B: 'wss://broker.hivemq.com:8884/mqtt', C: 'wss://test.mosquitto.org:8081/mqtt' };
 if (['localhost', '127.0.0.1'].includes(location.hostname)) BROKERS.L = 'ws://localhost:8888';
-const PREFIX = 'zeitbuzzer-mt7k/', ABC = 'BCDFGHJKLMNPQRSTVWXZ', BUZZ_WAIT = 700, FREE_CARD = 3;
+const PREFIX = 'zeitbuzzer-mt7k/', ABC = 'BCDFGHJKLMNPQRSTVWXZ', BUZZ_WAIT = 700, FREE_CARD = 3, SAY_TIME = 10;
 const PACKS = { international: 'International', deutsch: 'Deutsch & Austropop', ungarisch: 'Ungarisch', weihnachten: 'Weihnachten' };
 
 const $app = document.getElementById('app');
@@ -51,7 +51,7 @@ async function createRoom(board) {
   }
   if (!net) { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
   H = { deck: [], song: null, tr: null, seen: {}, packs: ['international', 'deutsch', 'ungarisch'], next: null };
-  S = { seq: Date.now(), code, host: ME, phase: 'lobby', target: 10, src: Spotify.connected ? 'spotify' : 'preview', players: [], kicked: [], turn: 0, round: 0, bz: 0, buzz: null, slot: null, card: null, ok: null, judged: true, playing: false, loading: false, winner: null };
+  S = { seq: Date.now(), code, host: ME, phase: 'lobby', target: 10, src: Spotify.connected ? 'spotify' : 'preview', players: [], kicked: [], turn: 0, round: 0, bz: 0, buzz: null, slot: null, steals: [], got: null, card: null, ok: null, judged: true, playing: false, loading: false, winner: null };
   if (!board) addPlayer(ME, ui.name);
   startHost();
 }
@@ -62,7 +62,7 @@ async function resumeHost() {
   code = saved.S.code;
   try { net = await connect(BROKERS[code[0]], [PREFIX + code + '/h'], (t, m) => H && onHostMsg(m)); }
   catch { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
-  S = saved.S; H = { ...saved.H, next: null }; S.playing = false; S.loading = false;
+  S = saved.S; S.steals ??= []; H = { ...saved.H, next: null }; S.playing = false; S.loading = false; if (S.buzz?.until) S.buzz.until = 0;
   if (S.buzz?.pending) S.buzz = null;
   if (S.phase === 'lobby' && Spotify.connected) S.src = 'spotify';
   startHost();
@@ -104,7 +104,7 @@ function prefetch() {
 }
 async function newSong() {
   const r = ++S.round;
-  Object.assign(S, { phase: 'play', bz: S.bz + 1, buzz: null, slot: null, card: null, ok: null, judged: true, playing: false, loading: S.src !== 'cards' });
+  Object.assign(S, { phase: 'play', bz: S.bz + 1, buzz: null, slot: null, steals: [], got: null, card: null, ok: null, judged: true, playing: false, loading: S.src !== 'cards' });
   H.song = H.tr = null; push();
   if (S.src === 'cards') return;
   try {
@@ -151,9 +151,13 @@ function reveal() {
     c = { y, t: ui.ct.trim().slice(0, 60) || 'Eigene Karte', a: ui.ca.trim().slice(0, 60) };
     ui.cy = ui.ct = ui.ca = '';
   } else { if (!H.song) return; c = card(H.song); }
-  const p = active(), i = S.slot, cs = p.cards;
-  S.ok = i != null && (i === 0 || cs[i - 1].y <= c.y) && (i === cs.length || cs[i].y >= c.y);
-  if (S.ok) cs.splice(i, 0, c);
+  const p = active(), cs = p.cards, fits = i => i != null && (i === 0 || cs[i - 1].y <= c.y) && (i === cs.length || cs[i].y >= c.y);
+  S.ok = fits(S.slot); S.got = null;
+  if (S.ok) { cs.splice(S.slot, 0, c); S.got = { id: p.id, i: S.slot }; }
+  else {
+    const w = S.steals.find(x => fits(x.slot) && P(x.id));
+    if (w) { const q = P(w.id); let i = q.cards.findIndex(x => x.y > c.y); if (i < 0) i = q.cards.length; q.cards.splice(i, 0, c); S.got = { id: q.id, i, steal: true }; }
+  }
   S.card = c; S.phase = 'reveal'; S.judged = !S.buzz;
   push(); prefetch();
 }
@@ -194,7 +198,7 @@ function onHostMsg(m) {
       setTimeout(() => {
         if (!S.buzz?.pending || S.bz !== bz) return;
         const hits = Object.entries(H.hits).sort((a, b) => a[1] - b[1]);
-        S.buzz = { order: hits.map(([id, t]) => ({ id, name: P(id)?.name || '?', d: Math.round(t - hits[0][1]) })) };
+        S.buzz = { until: Date.now() + SAY_TIME * 1000, order: hits.map(([id, t]) => ({ id, name: P(id)?.name || '?', d: Math.round(t - hits[0][1]) })) };
         push();
       }, BUZZ_WAIT);
       H.hits[m.pid] = at;
@@ -204,6 +208,8 @@ function onHostMsg(m) {
     return;
   }
   if (m.t === 'lock' && S.phase === 'play' && m.r === S.round && p === active() && S.slot == null && Number.isInteger(m.slot) && m.slot >= 0 && m.slot <= p.cards.length) { S.slot = m.slot; return push(); }
+  if (m.t === 'steal' && S.phase === 'play' && m.r === S.round && p !== active() && S.slot != null && p.pts >= 1 && Number.isInteger(m.slot) && m.slot >= 0 && m.slot <= active().cards.length
+    && m.slot !== S.slot && !S.steals.some(x => x.id === p.id || x.slot === m.slot)) { p.pts--; S.steals.push({ id: p.id, slot: m.slot }); return push(); }
   if (m.t === 'skip' && S.phase === 'play' && m.r === S.round && p === active() && S.slot == null && !S.buzz && !S.loading && S.src !== 'cards' && p.pts >= 1) { p.pts--; return newSong(); }
   if (m.t === 'buy' && S.phase === 'play' && S.slot == null && p.pts >= FREE_CARD && m.n === p.cards.length) {
     p.pts -= FREE_CARD; const c = card(draw());
@@ -268,6 +274,21 @@ document.addEventListener('visibilitychange', () => {
 });
 let lock; async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch {} }
 
+/* ---------- Countdown nach dem Buzzern ---------- */
+const left = () => Math.max(0, Math.min(SAY_TIME, Math.ceil((S.buzz.until - Date.now() - (H ? 0 : offset)) / 1000)));
+const cdText = n => n ? `${n}` : 'Zeit um!';
+const cdHtml = () => S.phase === 'play' && S.buzz?.order ? `<div class="cd ${left() ? '' : 'out'}" data-cd role="timer">${cdText(left())}</div>` : '';
+let ac; const audio = () => { try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} };
+document.addEventListener('pointerdown', audio);
+function beep(f, d) { if (!ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .15; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); }
+let cdLast = null;
+setInterval(() => {
+  const el = document.querySelector('[data-cd]'); if (!el || !S?.buzz?.order) { cdLast = null; return; }
+  const n = left(); if (n === cdLast) return;
+  if (H && cdLast != null) n === 0 ? beep(220, .7) : n <= 3 && beep(880, .1);
+  cdLast = n; el.textContent = cdText(n); el.classList.toggle('out', !n);
+}, 100);
+
 /* ---------- Oberfläche ---------- */
 let toastT; function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4500); }
 function saveName() { ui.name = ui.name.trim().slice(0, 14); if (!ui.name) { ui.err = 'Wie heißt du?'; render(); document.querySelector('[data-in=name]')?.focus(); return false; } store.set('name', ui.name); return true; }
@@ -323,25 +344,29 @@ function vSpotify() {
 }
 
 function vGame() {
-  const me = P(ME), act = active(), mine = act.id === ME, view = P(ui.tab) || me, rev = S.phase === 'reveal';
+  const me = P(ME), act = active(), mine = act.id === ME, view = ui.steal && S.phase === 'play' ? act : P(ui.tab) || me, rev = S.phase === 'reveal';
   const placing = mine && !rev && S.slot == null, showSlots = view.id === act.id && !rev;
-  if (ui.slotR !== S.round + '/' + act.cards.length) { ui.slot = null; ui.slotR = S.round + '/' + act.cards.length; }
-  const chosen = S.slot ?? (mine ? ui.slot : null);
+  if (ui.slotR !== S.round + '/' + act.cards.length) { ui.slot = null; ui.steal = false; ui.slotR = S.round + '/' + act.cards.length; }
+  const stealing = canSteal(me) && ui.steal, chosen = stealing ? ui.slot : S.slot ?? (mine ? ui.slot : null);
   let list = '';
   if (rev) list += `<div class="reveal"><div class="y" style="background:${color(+S.card.y)}">${esc(S.card.y)}</div><div class="n"><b>${esc(S.card.t)}</b>${esc(S.card.a)}</div></div>
-    <p class="verdict ${S.ok ? 'good' : 'bad'}">${S.ok ? `Richtig! Die Karte geht an ${esc(act.name)}.` : S.slot == null ? `${esc(act.name)} hat nicht eingeordnet.` : `Falsch eingeordnet, ${esc(act.name)} bekommt keine Karte.`}</p><p style="margin:16px 0 4px;font-weight:700">${view.id === ME ? 'Deine Timeline' : 'Timeline von ' + esc(view.name)}</p>`;
+    <p class="verdict ${S.ok ? 'good' : 'bad'}">${S.ok ? `Richtig! Die Karte geht an ${esc(act.name)}.` : S.slot == null ? `${esc(act.name)} hat nicht eingeordnet.` : `Falsch eingeordnet, ${esc(act.name)} bekommt keine Karte.`}</p>${stealMsg()}<p style="margin:16px 0 4px;font-weight:700">${view.id === ME ? 'Deine Timeline' : 'Timeline von ' + esc(view.name)}</p>`;
   for (let i = 0; i <= view.cards.length; i++) {
     const c = view.cards, lab = !c.length ? 'Hier' : i === 0 ? `vor ${c[0].y}` : i === c.length ? `nach ${c[i - 1].y}` : c[i - 1].y === c[i].y ? `${c[i].y}` : `${c[i - 1].y} bis ${c[i].y}`;
     if (showSlots && placing) list += `<button class="slot ${chosen === i ? 'sel' : ''}" data-a="slot" data-v="${i}">${esc(lab)}</button>`;
-    else if (showSlots && S.slot === i) list += `<div class="slot sel" style="display:grid;place-items:center">${esc(lab)}</div>`;
+    else if (showSlots && stealing && i !== S.slot && !S.steals.some(x => x.slot === i)) list += `<button class="slot ${chosen === i ? 'sel' : ''}" data-a="slot" data-v="${i}">${esc(lab)}</button>`;
+    else if (showSlots && S.steals.some(x => x.slot === i)) list += `<div class="slot taken">Hitster! ${esc(P(S.steals.find(x => x.slot === i).id)?.name)}: ${esc(lab)}</div>`;
+    else if (showSlots && S.slot === i) list += `<div class="slot ${mine ? 'sel' : 'taken act'}" style="display:grid;place-items:center">${mine ? '' : esc(act.name) + ': '}${esc(lab)}</div>`;
     if (i < c.length) list += cardHtml(c[i]);
   }
-  const head = rev ? '' : `<div class="status"><h2>${mine ? (S.slot != null ? 'Eingeordnet. Gleich wird aufgelöst.' : 'Du bist dran. Wo gehört der Song hin?') : S.slot != null ? `${esc(act.name)} hat eingeordnet` : `${esc(act.name)} ist dran`}</h2>
+  const head = rev ? '' : `<div class="status"><h2>${stealing ? 'Wo gehört der Song wirklich hin?' : mine ? (S.slot != null ? 'Eingeordnet. Gleich wird aufgelöst.' : 'Du bist dran. Wo gehört der Song hin?') : S.slot != null ? `${esc(act.name)} hat eingeordnet` : `${esc(act.name)} ist dran`}</h2>
     <p class="muted small">${S.loading ? 'Song wird geladen …' : S.src === 'cards' ? 'Karte scannen und Musik starten' : S.playing ? 'Musik läuft' : 'Musik pausiert'}${view.id !== ME ? ` · Du siehst die Timeline von ${esc(view.name)}` : ''}</p></div>`;
   return `<main class="game"><nav class="tabs" aria-label="Spieler">${S.players.map(p => `<button class="tab ${p.id === view.id ? 'on' : ''} ${p.id === act.id ? 'turn' : ''} ${p.on ? '' : 'off'}" data-a="tab" data-v="${esc(p.id)}">${p.id === ME ? 'Du' : esc(p.name)}<small>${n1(p.cards.length, 'Karte', 'Karten')} · ${n1(p.pts, 'Punkt', 'Punkte')}</small></button>`).join('')}</nav>
   ${ui.lost ? '<div class="warn" role="alert">Verbindung unterbrochen, verbinde neu …</div>' : ''}${head}
   <section class="tl" data-k="${esc(view.id + S.round + S.phase)}" ${rev ? 'style="padding-top:14px"' : ''}>${list}</section><footer class="dock">${dock(me, act, mine, rev, placing)}</footer></main>`;
 }
+const canSteal = me => !!me && S.phase === 'play' && S.slot != null && me.id !== active().id && me.pts >= 1 && !S.steals.some(x => x.id === me.id);
+const stealMsg = () => S.got?.steal ? `<p class="verdict good">Hitster! ${S.got.id === ME ? 'Du schnappst' : esc(P(S.got.id)?.name) + ' schnappt'} ${S.got.id === ME ? 'dir' : 'sich'} die Karte.</p>` : S.steals.length ? '<p class="muted">Hitster! hat diesmal nichts gebracht.</p>' : '';
 function dock(me, act, mine, rev, placing, board) {
   let h = ''; const b = S.buzz, first = b?.order?.[0];
   if (board) h = '';
@@ -349,9 +374,10 @@ function dock(me, act, mine, rev, placing, board) {
   else if (first) {
     const who = first.id === ME ? 'Du warst' : esc(first.name) + ' war';
     h += `<div class="first ${first.id === ME ? 'me' : ''}"><strong>${who} am schnellsten${first.id === ME ? '!' : ''}</strong>${rev ? (S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?') : first.id === ME ? 'Sag laut Titel und Interpret.' : 'Sagt jetzt Titel und Interpret.'}
-    ${!rev && b.order.length > 1 ? `<div class="rank">${b.order.slice(1, 4).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : ''}</div>`;
+    ${!rev && b.order.length > 1 ? `<div class="rank">${b.order.slice(1, 4).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : ''}${cdHtml()}</div>`;
   } else if (!rev) h += `<button class="buzz" data-buzz ${S.loading ? 'disabled' : ''}>BUZZER</button>`;
   if (placing && ui.slot != null) h += btn('lock', 'Hier einordnen');
+  if (!board && canSteal(me)) h += ui.steal ? `<div class="row">${btn('nosteal', 'Abbrechen', 'ghost auto')}${btn('steal', 'Hitster! setzen', 'auto', ui.slot == null ? 'disabled' : '')}</div>` : btn('dosteal', 'Hitster! (1 Punkt)', 'ghost');
   if (!rev && S.slot == null) {
     const x = [];
     if (mine && me.pts >= 1 && !b && S.src !== 'cards') x.push(btn('skip', 'Song tauschen (1 Punkt)', 'ghost auto', S.loading ? 'disabled' : ''));
@@ -368,15 +394,16 @@ function dock(me, act, mine, rev, placing, board) {
   return h + (l.length ? `<div class="row" style="justify-content:space-between">${l.join('')}</div>` : '');
 }
 function vBoard() {
-  const act = active(), rev = S.phase === 'reveal', b = S.buzz, first = b?.order?.[0], cols = Math.max(S.target, ...S.players.map(p => p.cards.length));
+  const act = active(), rev = S.phase === 'reveal', b = S.buzz, first = b?.order?.[0], cols = Math.max(S.target, ...S.players.map(p => p.cards.length + (p.id === act.id && !rev ? S.steals.length + (S.slot != null) : 0)));
+  const marks = (p, i) => rev || p.id !== act.id ? '' : (S.slot === i ? '<i class="mark"></i>' : '') + S.steals.filter(x => x.slot === i).map(x => `<i class="mark st">${esc(P(x.id)?.name)}</i>`).join('');
   const q = qrcode(0, 'M'); q.addData(link()); q.make();
   let mid = '';
   if (rev) mid = `<div class="reveal"><div class="y" style="background:${color(+S.card.y)}">${esc(S.card.y)}</div><div class="n"><b>${esc(S.card.t)}</b>${esc(S.card.a)}</div></div>`;
-  const banner = b?.pending ? '<div class="first"><strong>Buzzer!</strong>Wer war am schnellsten?</div>' : first ? `<div class="first"><strong>${esc(first.name)} war am schnellsten</strong>${rev ? (S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?') : 'Sagt jetzt Titel und Interpret.'}${b.order.length > 1 ? `<div class="rank">${b.order.slice(1, 5).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : ''}</div>` : '';
-  const head = rev ? (S.ok ? `Richtig! Die Karte geht an ${esc(act.name)}.` : S.slot == null ? `${esc(act.name)} hat nicht eingeordnet.` : `Falsch, ${esc(act.name)} bekommt keine Karte.`) : S.slot != null ? `${esc(act.name)} hat eingeordnet` : `${esc(act.name)} ist dran`;
-  const sub = rev ? '' : S.loading ? 'Song wird geladen …' : S.src === 'cards' ? 'Karte scannen und Musik starten' : S.playing ? 'Musik läuft. Buzzern am Handy!' : 'Musik pausiert';
-  const rows = S.players.map(p => `<li class="${p.id === act.id ? 'turn' : ''} ${p.on ? '' : 'off'}"><div class="who"><b>${esc(p.name)}</b><span>${p.cards.length} / ${S.target} · ${n1(p.pts, 'Punkt', 'Punkte')}</span></div><div class="cells" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${p.cards.map((c, i) => `${!rev && p.id === act.id && S.slot === i ? '<i class="mark"></i>' : ''}<div class="cell ${rev && S.ok && p.id === act.id && i === S.slot ? 'new' : ''}"><b style="background:${color(+c.y)}">${esc(c.y)}</b><span>${esc(c.t)}</span></div>`).join('')}${!rev && p.id === act.id && S.slot === p.cards.length ? '<i class="mark"></i>' : ''}</div></li>`).join('');
-  return `<main class="board"><header><div class="bs"><h1 class="${rev ? (S.ok ? 'good' : 'bad') : ''}">${head}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="join mini">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}<b>${esc(S.code)}</b></div></header>
+  const banner = b?.pending ? '<div class="first"><strong>Buzzer!</strong>Wer war am schnellsten?</div>' : first ? `<div class="first"><strong>${esc(first.name)} war am schnellsten</strong>${rev ? (S.judged ? (b.won ? 'Gewusst: 1 Bonuspunkt' : 'Nicht gewusst, kein Bonuspunkt') : 'Titel und Interpret gewusst?') : 'Sagt jetzt Titel und Interpret.'}${b.order.length > 1 ? `<div class="rank">${b.order.slice(1, 5).map(o => `${esc(o.name)} +${(o.d / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</div>` : ''}${cdHtml()}</div>` : '';
+  const head = rev ? (S.got?.steal ? `Hitster! ${esc(P(S.got.id)?.name)} schnappt sich die Karte.` : S.ok ? `Richtig! Die Karte geht an ${esc(act.name)}.` : S.slot == null ? `${esc(act.name)} hat nicht eingeordnet.` : `Falsch, ${esc(act.name)} bekommt keine Karte.`) : S.slot != null ? `${esc(act.name)} hat eingeordnet` : `${esc(act.name)} ist dran`;
+  const sub = rev ? '' : S.slot != null && S.players.some(canSteal) ? 'Falsch? Jetzt am Handy „Hitster!“ drücken (1 Punkt), dann auflösen.' : S.loading ? 'Song wird geladen …' : S.src === 'cards' ? 'Karte scannen und Musik starten' : S.playing ? 'Musik läuft. Buzzern am Handy!' : 'Musik pausiert';
+  const rows = S.players.map(p => `<li class="${p.id === act.id ? 'turn' : ''} ${p.on ? '' : 'off'}"><div class="who"><b>${esc(p.name)}</b><span>${p.cards.length} / ${S.target} · ${n1(p.pts, 'Punkt', 'Punkte')}</span></div><div class="cells" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${p.cards.map((c, i) => `${marks(p, i)}<div class="cell ${rev && S.got?.id === p.id && i === S.got.i ? 'new' : ''}"><b style="background:${color(+c.y)}">${esc(c.y)}</b><span>${esc(c.t)}</span></div>`).join('')}${marks(p, p.cards.length)}</div></li>`).join('');
+  return `<main class="board"><header><div class="bs"><h1 class="${rev ? (S.got ? 'good' : 'bad') : ''}">${head}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="join mini">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}<b>${esc(S.code)}</b></div></header>
   <section class="mid">${mid}${banner}<div class="ctl">${dock({ pts: 0 }, act, false, rev, false, true)}</div></section>
   <ul class="rows tl ${S.players.length > 6 ? 'many lots' : S.players.length > 3 ? 'many' : ''}" data-k="board">${rows}</ul></main>`;
 }
@@ -396,6 +423,9 @@ const actions = {
   splogout() { Spotify.logout(); render(); },
   tab(v) { ui.tab = v === ME ? null : v; render(); },
   slot(v) { ui.slot = +v; render(); },
+  dosteal() { ui.steal = true; ui.slot = null; render(); },
+  nosteal() { ui.steal = false; ui.slot = null; render(); },
+  steal() { const slot = ui.slot; ui.steal = false; ui.slot = null; toHost({ t: 'steal', r: S.round, slot }); render(); },
   lock() { toHost({ t: 'lock', r: S.round, slot: ui.slot }); },
   skip() { toHost({ t: 'skip', r: S.round }); },
   buy() { toHost({ t: 'buy', n: P(ME).cards.length }); },

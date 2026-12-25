@@ -121,3 +121,12 @@ a { color: var(--gold); }
 .rows.many .cell span { -webkit-line-clamp: 1; height: 1.2em; margin: 3px 7px 4px; overflow-wrap: normal; word-break: break-all; }
 .rows.many .cell b { font-size: 20px; padding: 0; } .rows.many .mark { min-height: 50px; } .rows.many .who b { font-size: 20px; }
 .rows.lots .cell span { display: none; } .rows.lots .mark { min-height: 28px; } .rows.lots .who span { font-size: 14px; }
+
+.first { position: relative; }
+.first:has(.cd) { padding-right: 96px; }
+.cd { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.cd.out { font-size: 20px; max-width: 70px; text-align: right; }
+.board .first:has(.cd) { padding-right: 170px; } .board .cd { font-size: 84px; right: 26px; } .board .cd.out { font-size: 34px; max-width: 130px; }
+.slot.taken { display: grid; place-items: center; border: 2px solid var(--red); color: var(--cream); }
+.mark.st { border-color: var(--red); font-style: normal; font-size: 14px; font-weight: 700; display: grid; place-items: center; overflow: hidden; text-align: center; }
+.slot.taken.act { border-color: var(--gold); }
