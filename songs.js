@@ -1,80 +1,196 @@
 // Songliste: Jahr|Titel|Interpret – eine Zeile pro Song.
 // Jahr = Erstveröffentlichung. Einfach Zeilen ergänzen oder löschen.
 const SONGS = {
-  international: `
+  retro: `
+1961|Can't Help Falling in Love|Elvis Presley
+1961|Hit the Road Jack|Ray Charles
+1961|Let's Twist Again|Chubby Checker
 1961|Stand by Me|Ben E. King
+1963|I Want to Hold Your Hand|The Beatles
+1963|Ring of Fire|Johnny Cash
+1963|Twist and Shout|The Beatles
+1964|Fly Me to the Moon|Frank Sinatra
 1964|Oh, Pretty Woman|Roy Orbison
 1965|(I Can't Get No) Satisfaction|The Rolling Stones
 1965|California Dreamin'|The Mamas & The Papas
+1965|Help!|The Beatles
+1965|I Got You (I Feel Good)|James Brown
+1965|My Generation|The Who
 1965|Yesterday|The Beatles
+1966|Good Vibrations|The Beach Boys
 1966|Paint It, Black|The Rolling Stones
 1967|Ain't No Mountain High Enough|Marvin Gaye
+1967|All You Need Is Love|The Beatles
+1967|Light My Fire|The Doors
 1967|Respect|Aretha Franklin
 1967|What a Wonderful World|Louis Armstrong
 1968|Born to Be Wild|Steppenwolf
 1968|Hey Jude|The Beatles
+1968|Mrs. Robinson|Simon & Garfunkel
 1969|Bad Moon Rising|Creedence Clearwater Revival
 1969|Come Together|The Beatles
 1969|Fortunate Son|Creedence Clearwater Revival
+1969|Gimme Shelter|The Rolling Stones
 1969|Here Comes the Sun|The Beatles
+1969|I Want You Back|The Jackson 5
+1969|My Way|Frank Sinatra
+1969|Space Oddity|David Bowie
+1969|Suspicious Minds|Elvis Presley
 1969|Sweet Caroline|Neil Diamond
+1970|ABC|The Jackson 5
 1970|Let It Be|The Beatles
 1970|Paranoid|Black Sabbath
+1970|Your Song|Elton John
+1971|Ain't No Sunshine|Bill Withers
 1971|Imagine|John Lennon
 1971|Stairway to Heaven|Led Zeppelin
 1971|Take Me Home, Country Roads|John Denver
+1971|Tiny Dancer|Elton John
+1972|Lean on Me|Bill Withers
+1972|Rocket Man|Elton John
+1972|Superstition|Stevie Wonder
+1973|Angie|The Rolling Stones
+1973|Jolene|Dolly Parton
 1973|Knockin' on Heaven's Door|Bob Dylan
+1973|Piano Man|Billy Joel
 1974|Sweet Home Alabama|Lynyrd Skynyrd
+1974|Waterloo|ABBA
 1975|Bohemian Rhapsody|Queen
 1975|Mamma Mia|ABBA
+1975|T.N.T.|AC/DC
+1975|That's the Way (I Like It)|KC & The Sunshine Band
+1976|Carry On Wayward Son|Kansas
+1976|Daddy Cool|Boney M.
 1976|Dancing Queen|ABBA
+1976|Go Your Own Way|Fleetwood Mac
 1976|Hotel California|Eagles
+1976|Isn't She Lovely|Stevie Wonder
+1976|Money, Money, Money|ABBA
+1976|Play That Funky Music|Wild Cherry
+1976|Somebody to Love|Queen
 1977|Dreams|Fleetwood Mac
 1977|Heroes|David Bowie
+1977|How Deep Is Your Love|Bee Gees
+1977|I Feel Love|Donna Summer
+1977|Lovely Day|Bill Withers
 1977|Mr. Blue Sky|Electric Light Orchestra
+1977|Psycho Killer|Talking Heads
 1977|Stayin' Alive|Bee Gees
 1977|The Chain|Fleetwood Mac
+1977|Three Little Birds|Bob Marley
+1977|We Are the Champions|Queen
 1977|We Will Rock You|Queen
 1978|Don't Stop Me Now|Queen
+1978|Heart of Glass|Blondie
+1978|Hold the Line|Toto
+1978|I Will Survive|Gloria Gaynor
+1978|Is This Love|Bob Marley
+1978|Le Freak|Chic
+1978|Rasputin|Boney M.
 1978|Roxanne|The Police
 1978|September|Earth, Wind & Fire
 1978|Sultans of Swing|Dire Straits
+1978|Y.M.C.A.|Village People
 1979|Another Brick in the Wall|Pink Floyd
+1979|Boogie Wonderland|Earth, Wind & Fire
+1979|Don't Stop 'Til You Get Enough|Michael Jackson
 1979|Gimme! Gimme! Gimme!|ABBA
 1979|Highway to Hell|AC/DC
+1979|Hot Stuff|Donna Summer
 1979|I Was Made for Lovin' You|KISS
 1979|Message in a Bottle|The Police
+1979|Rock with You|Michael Jackson
+1979|Video Killed the Radio Star|The Buggles
+1980|9 to 5|Dolly Parton
 1980|Another One Bites the Dust|Queen
 1980|Back in Black|AC/DC
+1980|Call Me|Blondie
+1980|Celebration|Kool & The Gang
+1980|Could You Be Loved|Bob Marley
+1980|Super Trouper|ABBA
+1980|The Winner Takes It All|ABBA
 1981|Don't Stop Believin'|Journey
 1981|In the Air Tonight|Phil Collins
+1981|Just Can't Get Enough|Depeche Mode
+1981|Start Me Up|The Rolling Stones
 1981|Tainted Love|Soft Cell
 1981|Under Pressure|Queen
 1982|Africa|Toto
 1982|Beat It|Michael Jackson
 1982|Billie Jean|Michael Jackson
 1982|Eye of the Tiger|Survivor
+1982|Hungry Like the Wolf|Duran Duran
+1982|I'm So Excited|The Pointer Sisters
+1982|Thriller|Michael Jackson
+1982|You Can't Hurry Love|Phil Collins
+1983|Blue Monday|New Order
 1983|Every Breath You Take|The Police
+1983|Flashdance... What a Feeling|Irene Cara
 1983|Girls Just Want to Have Fun|Cyndi Lauper
+1983|I'm Still Standing|Elton John
 1983|Sweet Dreams (Are Made of This)|Eurythmics
+1983|Time After Time|Cyndi Lauper
 1983|Total Eclipse of the Heart|Bonnie Tyler
+1983|Uptown Girl|Billy Joel
+1984|Careless Whisper|George Michael
 1984|Footloose|Kenny Loggins
 1984|Forever Young|Alphaville
+1984|Ghostbusters|Ray Parker Jr.
+1984|I Just Called to Say I Love You|Stevie Wonder
+1984|I Want to Break Free|Queen
+1984|I Want to Know What Love Is|Foreigner
+1984|Like a Virgin|Madonna
+1984|Material Girl|Madonna
 1984|Purple Rain|Prince
+1984|Radio Ga Ga|Queen
+1984|Shout|Tears for Fears
+1984|Summer of '69|Bryan Adams
 1984|Wake Me Up Before You Go-Go|Wham!
+1984|What's Love Got to Do with It|Tina Turner
+1984|You're My Heart, You're My Soul|Modern Talking
 1985|Cheri Cheri Lady|Modern Talking
+1985|Don't You (Forget About Me)|Simple Minds
 1985|Everybody Wants to Rule the World|Tears for Fears
+1985|How Will I Know|Whitney Houston
 1985|Money for Nothing|Dire Straits
+1985|Running Up That Hill|Kate Bush
 1985|Take On Me|a-ha
+1986|Danger Zone|Kenny Loggins
+1986|Kiss|Prince
+1986|La Isla Bonita|Madonna
 1986|Livin' on a Prayer|Bon Jovi
+1986|Papa Don't Preach|Madonna
 1986|The Final Countdown|Europe
+1986|Walk Like an Egyptian|The Bangles
+1986|You Give Love a Bad Name|Bon Jovi
+1987|(I've Had) The Time of My Life|Bill Medley
+1987|Bad|Michael Jackson
+1987|Faith|George Michael
 1987|I Wanna Dance with Somebody|Whitney Houston
+1987|Just Like Heaven|The Cure
 1987|Never Gonna Give You Up|Rick Astley
+1987|Paradise City|Guns N' Roses
+1987|Smooth Criminal|Michael Jackson
 1987|Sweet Child O' Mine|Guns N' Roses
+1987|Welcome to the Jungle|Guns N' Roses
 1987|With or Without You|U2
+1988|Don't Worry Be Happy|Bobby McFerrin
+1988|Eternal Flame|The Bangles
+1988|Listen to Your Heart|Roxette
+1988|The Look|Roxette
+1989|Another Day in Paradise|Phil Collins
 1989|Like a Prayer|Madonna
+1989|Love Shack|The B-52's
+1989|The Best|Tina Turner
+1990|Enjoy the Silence|Depeche Mode
+1990|Ice Ice Baby|Vanilla Ice
+1990|Nothing Compares 2 U|Sinéad O'Connor
 1990|Thunderstruck|AC/DC
+1990|U Can't Touch This|MC Hammer
+1990|Vogue|Madonna
 1990|Wind of Change|Scorpions
+1991|(Everything I Do) I Do It for You|Bryan Adams
+1991|Black or White|Michael Jackson
 1991|Come As You Are|Nirvana
 1991|Enter Sandman|Metallica
 1991|Losing My Religion|R.E.M.
@@ -82,21 +198,31 @@ const SONGS = {
 1991|November Rain|Guns N' Roses
 1991|Smells Like Teen Spirit|Nirvana
 1991|Under the Bridge|Red Hot Chili Peppers
+1992|All That She Wants|Ace of Base
 1992|Creep|Radiohead
 1992|Friday I'm in Love|The Cure
 1992|I Will Always Love You|Whitney Houston
 1992|Killing in the Name|Rage Against the Machine
+1992|Rhythm Is a Dancer|Snap!
+1993|Go West|Pet Shop Boys
+1993|Mr. Vain|Culture Beat
+1993|The Rhythm of the Night|Corona
 1993|What Is Love|Haddaway
 1994|Basket Case|Green Day
+1994|Cotton Eye Joe|Rednex
 1994|Self Esteem|The Offspring
+1994|Waterfalls|TLC
 1994|Zombie|The Cranberries
+1995|Don't Look Back in Anger|Oasis
 1995|Gangsta's Paradise|Coolio
 1995|Wonderwall|Oasis
 1996|Killing Me Softly With His Song|Fugees
 1996|Wannabe|Spice Girls
+1997|Around the World|Daft Punk
 1997|Barbie Girl|Aqua
 1997|Bitter Sweet Symphony|The Verve
 1997|Everlong|Foo Fighters
+1997|Everybody (Backstreet's Back)|Backstreet Boys
 1997|My Heart Will Go On|Céline Dion
 1997|Song 2|Blur
 1997|Torn|Natalie Imbruglia
@@ -108,7 +234,11 @@ const SONGS = {
 1999|Californication|Red Hot Chili Peppers
 1999|I Want It That Way|Backstreet Boys
 1999|Mambo No. 5|Lou Bega
-1999|Still D.R.E.|Dr. Dre
+1999|No Scrubs|TLC
+1999|Smooth|Santana
+1999|Still D.R.E.|Dr. Dre`,
+
+  modern: `
 2000|Beautiful Day|U2
 2000|In the End|Linkin Park
 2000|It's My Life|Bon Jovi

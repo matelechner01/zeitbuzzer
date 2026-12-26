@@ -4,7 +4,7 @@
 const BROKERS = { A: 'wss://broker.emqx.io:8084/mqtt', B: 'wss://broker.hivemq.com:8884/mqtt', C: 'wss://test.mosquitto.org:8081/mqtt' };
 if (['localhost', '127.0.0.1'].includes(location.hostname)) BROKERS.L = 'ws://localhost:8888';
 const PREFIX = 'zeitbuzzer-mt7k/', ABC = 'BCDFGHJKLMNPQRSTVWXZ', BUZZ_WAIT = 700, FREE_CARD = 3, SAY_TIME = 15;
-const PACKS = { international: 'International', ungarisch: 'Ungarisch', weihnachten: 'Weihnachten' };
+const PACKS = { retro: 'Retro, 1960 bis 1999', modern: '2000 bis heute', ungarisch: 'Ungarisch', weihnachten: 'Weihnachten' };
 
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -50,7 +50,7 @@ async function createRoom(board) {
     try { net = await connect(BROKERS[k], [PREFIX + code + '/h'], (t, m) => onHostMsg(m)); break; } catch { net = null; }
   }
   if (!net) { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
-  H = { deck: [], song: null, tr: null, seen: {}, packs: ['international'], next: null };
+  H = { deck: [], song: null, tr: null, seen: {}, packs: ['retro'], next: null };
   S = { seq: Date.now(), code, host: ME, phase: 'lobby', target: 10, src: Spotify.connected ? 'spotify' : 'preview', players: [], kicked: [], turn: 0, round: 0, bz: 0, buzz: null, slot: null, auto: false, steals: [], got: null, card: null, ok: null, judged: true, playing: false, loading: false, winner: null };
   if (!board) addPlayer(ME, ui.name);
   startHost();
@@ -64,7 +64,7 @@ async function resumeHost() {
   catch { ui.view = 'home'; ui.err = 'Keine Verbindung zum Spielserver. Internet prüfen.'; return render(); }
   S = saved.S; S.steals ??= []; H = { ...saved.H, next: null };
   // Deck nach Änderungen an der Songliste bereinigen
-  if (H.packs.some(k => !SONGS[k])) H.packs = ['international'];
+  if (H.packs.some(k => !SONGS[k])) H.packs = ['retro'];
   const ok = new Set(H.packs.flatMap(k => SONGS[k]).map(x => x.t + x.a)); H.deck = H.deck.filter(x => ok.has(x.t + x.a)); S.playing = false; S.loading = false; if (S.buzz?.until) S.buzz.until = Date.now() + SAY_TIME * 1000;
   if (S.buzz?.pending) S.buzz = null;
   if (S.phase === 'lobby' && Spotify.connected) S.src = 'spotify';
