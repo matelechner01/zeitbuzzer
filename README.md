@@ -37,3 +37,7 @@ Songs stehen in `songs.js` und lassen sich zeilenweise ergänzen.
 ## Sprache
 
 Standard ist Ungarisch, jedes Gerät kann auf Deutsch oder Englisch umschalten. Übersetzungen stehen in `lang.js`.
+
+## Erklärvideo
+
+Auf der Startseite und in der Lobby unter „So geht’s“. Dateien: `video/zeitbuzzer-hu.mp4`, `-en.mp4`, `-de.mp4`.

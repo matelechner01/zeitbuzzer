@@ -335,6 +335,7 @@ function vHome() {
   ${ui.err ? `<p class="bad" role="alert">${esc(ui.err)}</p>` : ''}
   <label class="f">Dein Name<input type="text" data-in="name" maxlength="14" autocomplete="given-name" value="${esc(ui.name)}"></label>
   <div class="stack"><label class="f">Raumcode<input type="text" class="code" data-in="code" maxlength="5" autocomplete="off" autocapitalize="characters" value="${esc(ui.code || room || '')}"></label>${btn('join', 'Mitspielen')}</div>
+  ${btn('help', '▶ So geht’s (Video)', 'ghost')}
   <hr><div class="stack">${fresh ? btn('resume', `Mein Raum ${esc(host.S.code)} weiterspielen`, 'ghost') : ''}${btn('board', 'Dashboard öffnen (Laptop, TV)', 'ghost')}${innerWidth < 900 ? btn('create', 'Raum am Handy öffnen und mitspielen', 'ghost') : ''}<p class="muted small">Das Dashboard zeigt allen den Spielstand und steuert das Spiel, du spielst zusätzlich mit dem Handy mit. Die Seite des Hosts muss offen bleiben.</p></div></main>`;
 }
 const vWait = () => `<main class="page"><h2>Verbinde …</h2><p class="muted">${code ? 'Raum ' + esc(code) : ''}</p>${btn('leave', 'Abbrechen', 'ghost')}</main>`;
@@ -345,7 +346,7 @@ function vLobby() {
   if (!H) return `<main class="page"><div><p class="muted">Raum ${esc(S.code)}</p><h2>Du bist dabei. Gleich startet der Host das Spiel.</h2></div>${people}${btn('leave', 'Raum verlassen', 'ghost')}</main>`;
   const q = qrcode(0, 'M'); q.addData(link()); q.make();
   return `<main class="page"><div class="join">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}<div><span class="muted">Scannen oder Code eingeben</span><b>${esc(S.code)}</b></div></div>
-  ${btn('share', 'Einladungslink teilen', 'ghost')}
+  ${btn('share', 'Einladungslink teilen', 'ghost')}${btn('help', '▶ So geht’s (Video)', 'ghost')}
   <div><h2>${n1(S.players.length, 'Spieler', 'Spieler')}</h2>${people}</div>
   <label class="check"><input type="checkbox" data-c="board" ${P(ME) ? '' : 'checked'}>Dieses Gerät ist nur Dashboard, spielt nicht mit</label>
   <label class="f">Musik<select data-c="src"><option value="spotify" ${S.src === 'spotify' ? 'selected' : ''}>Spotify, ganze Songs</option><option value="preview" ${S.src === 'preview' ? 'selected' : ''}>Hörproben (30 Sekunden)</option><option value="cards" ${S.src === 'cards' ? 'selected' : ''}>Echte Karten, eigene Musik</option></select></label>
@@ -442,6 +443,13 @@ function vEnd() {
 /* ---------- Eingaben ---------- */
 const actions = {
   join, create: () => createRoom(false), board: () => createRoom(true), resume: resumeHost, start: startGame, reveal, next, devs: loadDevices,
+  // Erklärvideo in der Sprache dieses Geräts, liegt über der Seite und bleibt bei Spielupdates offen
+  help() {
+    const d = document.createElement('dialog'); d.className = 'help';
+    d.innerHTML = `<video controls autoplay playsinline src="video/zeitbuzzer-${LANG}.mp4"></video><button class="btn">${tr('Video schließen')}</button>`;
+    d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove();
+    document.body.append(d); d.showModal(); d.querySelector('video').play().catch(() => {});
+  },
   leave() { leave(); render(); },
   close(_, el) { if (el.dataset.sure) { store.set('host', null); leave(); render(); } else { el.dataset.sure = 1; el.textContent = tr('Wirklich schließen? Alle fliegen raus'); } },
   kick(v) { S.players = S.players.filter(p => p.id !== v); S.kicked.push(v); push(); },

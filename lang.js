@@ -2,6 +2,7 @@
 // Jedes Gerät merkt sich seine eigene Wahl. Songtitel und Namen bleiben unangetastet.
 let LANG = (() => { try { return JSON.parse(localStorage.getItem('zb.lang')) || 'hu'; } catch { return 'hu'; } })();
 const HU = {
+  '▶ So geht’s (Video)': '▶ Így működik (videó)', 'Video schließen': 'Videó bezárása',
   'Song hören, ins richtige Jahr einordnen. Wer zuerst buzzert, holt den Bonuspunkt.': 'Hallgasd meg a dalt, és tedd a megfelelő évhez. Aki a leggyorsabban csenget, bónuszpontot szerezhet.',
   'Dein Name': 'A neved', 'Raumcode': 'Szobakód', 'Mitspielen': 'Belépek a játékba',
   'Dashboard öffnen (Laptop, TV)': 'Kijelző megnyitása (laptop, tévé)', 'Raum am Handy öffnen und mitspielen': 'Szoba nyitása telefonon, én is játszom',
@@ -51,6 +52,8 @@ const HU_RE = [
   [/^(.+) war am schnellsten$/, '$1 volt a leggyorsabb'], [/^Danach: (.+)$/, 'Utána: $1'], [/^(.+) gewinnt!$/, '$1 nyert!'], [/^(.+) überspringen$/, '$1 kihagyása'], [/^Spotify-Fehler (\d+)$/, 'Spotify-hiba: $1']
 ];
 const EN = {
+ "▶ So geht’s (Video)": "▶ How to play (video)",
+ "Video schließen": "Close video",
  "Song hören, ins richtige Jahr einordnen. Wer zuerst buzzert, holt den Bonuspunkt.": "Listen to the song and place it in the right year. The fastest on the buzzer can win a bonus point.",
  "Dein Name": "Your name",
  "Raumcode": "Room code",
